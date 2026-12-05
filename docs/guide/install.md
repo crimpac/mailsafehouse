@@ -34,7 +34,7 @@ yourself.
 Sign in to the server as a user who can use `sudo`, and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh | bash
+curl -fsSL https://mailsafehouse.com/install.sh | bash
 ```
 
 The installer first **checks the server and shows its plan**; nothing is
@@ -54,10 +54,12 @@ settings and encryption key, builds the application image (several
 minutes the first time) and starts it. At the end it prints the web
 address and a **setup token**.
 
-Prefer to read it first? Download it, read it, then run it:
+The script is [`install.sh`](https://github.com/crimpac/mailsafehouse/blob/main/install.sh)
+in the repository, published here on every change. Prefer to read it
+first? Download it, read it, then run it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh
+curl -fsSLO https://mailsafehouse.com/install.sh
 less install.sh
 bash install.sh
 ```

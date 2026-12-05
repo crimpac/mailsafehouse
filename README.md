@@ -8,14 +8,14 @@ for hosted Microsoft 365 backup services, for small organizations.
 > server you can rebuild, and keep your current backup until you have
 > restored from Mail Safehouse yourself.
 
-**Documentation:** <https://crimpac.github.io/mailsafehouse/> (beta)
+**Documentation:** <https://mailsafehouse.com> (beta)
 
 ## Install
 
 On a server running **Ubuntu 26.04 LTS** (24.04 also works):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh | bash
+curl -fsSL https://mailsafehouse.com/install.sh | bash
 ```
 
 The installer checks the server, **shows what it will install and asks

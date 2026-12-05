@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mail Safehouse installer for Ubuntu 26.04 LTS (24.04 also works).
 #
-#   curl -fsSL https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh | bash
+#   curl -fsSL https://mailsafehouse.com/install.sh | bash
 #
 # Options go after "bash -s --", for example:
 #
@@ -33,7 +33,7 @@ ASSUME_YES=0
 DRY_RUN=0
 MIN_ENGINE="24.0"
 MIN_COMPOSE="2.20"
-DOCS="https://crimpac.github.io/mailsafehouse/"
+DOCS="https://mailsafehouse.com/"
 
 while [ $# -gt 0 ]; do
     case "$1" in

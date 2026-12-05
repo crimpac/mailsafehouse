@@ -31,7 +31,7 @@ chmod 0644 secrets/master_key
 if [ ! -f .env ]; then
     PG_PASS="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
     cat > .env <<EOF
-# Mail Safehouse settings. Guide: https://crimpac.github.io/mailsafehouse/
+# Mail Safehouse settings. Guide: https://mailsafehouse.com/
 # Names the containers and volumes (mailsafehouse-api-1, mailsafehouse_pgdata, ...).
 COMPOSE_PROJECT_NAME=mailsafehouse
 POSTGRES_PASSWORD=${PG_PASS}

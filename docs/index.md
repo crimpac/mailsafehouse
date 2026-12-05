@@ -15,7 +15,7 @@ Mail Safehouse yourself. Found a problem?
 **Start here:** {doc}`guide/install`, one command on Ubuntu 26.04:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh | bash
+curl -fsSL https://mailsafehouse.com/install.sh | bash
 ```
 
 ```{toctree}

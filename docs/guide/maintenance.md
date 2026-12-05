@@ -11,7 +11,7 @@ cd /opt/mailsafehouse/deploy
 Run the installer again:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/crimpac/mailsafehouse/main/install.sh | bash
+curl -fsSL https://mailsafehouse.com/install.sh | bash
 ```
 
 It finds the existing install, shows the plan, and then replaces the
