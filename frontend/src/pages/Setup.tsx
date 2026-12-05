@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { EnrolmentPanel } from "../components/Enrolment";
 import { Field, FormError } from "../components/Field";
 import { Logo } from "../components/Logo";
-import { api, ApiError, type Enrolment } from "../lib/api";
+import { api, ApiError, setCsrfToken, type Enrolment, type SessionInfo } from "../lib/api";
 import { useApp } from "../lib/app";
 import { Link } from "../lib/router";
 import { pageTitle } from "../lib/theme";
@@ -25,7 +25,8 @@ const HEADINGS = [
  * the server log, then enrol an authenticator.
  */
 export function SetupPage({ onComplete }: { onComplete: () => void }) {
-  const { branding } = useApp();
+  const { branding, setSession } = useApp();
+  const [session, setNewSession] = useState<SessionInfo | null>(null);
   const [step, setStep] = useState(0);
   const [token, setToken] = useState("");
   const [username, setUsername] = useState("breakglass");
@@ -168,10 +169,42 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
         )}
 
         {step === 1 && enrolment && (
-          <EnrolmentPanel enrolment={enrolment} password={password} onDone={() => setStep(2)} />
+          <EnrolmentPanel
+            enrolment={enrolment}
+            password={password}
+            signIn
+            onDone={(s) => {
+              setNewSession(s);
+              setStep(2);
+            }}
+          />
         )}
 
-        {step === 2 && (
+        {step === 2 && session && (
+          <div className="stack-sm">
+            <p>
+              {tx(
+                "setup.done.signedIn",
+                "The break-glass account <strong>{username}</strong> is active, and you are signed in with it. Next, connect your Microsoft 365 tenant and set up Microsoft sign-in.",
+                { username: session.username, strong: (c) => <strong>{c}</strong> },
+              )}
+            </p>
+            <p>
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setCsrfToken(session.csrf_token);
+                  setSession(session);
+                }}
+              >
+                {t("common.continue", "Continue")}
+              </button>
+            </p>
+          </div>
+        )}
+
+        {step === 2 && !session && (
           <div className="stack-sm">
             <p>
               {tx(

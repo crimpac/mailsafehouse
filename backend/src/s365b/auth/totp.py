@@ -62,3 +62,28 @@ def verify(
         if pyotp.utils.strings_equal(totp.at(step * STEP_SECONDS), code):
             return step
     return None
+
+
+def reused(secret: str, code: str, last_step: int | None, *, now: float | None = None) -> bool:
+    """Whether a code is right but was already used (``verify`` refused it as a replay).
+
+    Args:
+        secret: Base32 secret.
+        code: Six-digit code from the user.
+        last_step: Time step of the last accepted code for this account.
+        now: Current Unix time (tests).
+
+    Returns:
+        True if the code belongs to a recent time step at or before
+        ``last_step``.
+    """
+    code = code.strip().replace(" ", "")
+    if last_step is None or not (code.isdigit() and len(code) == 6):
+        return False
+    t = time.time() if now is None else now
+    totp = pyotp.TOTP(secret)
+    current = int(t // STEP_SECONDS)
+    return any(
+        step <= last_step and pyotp.utils.strings_equal(totp.at(step * STEP_SECONDS), code)
+        for step in (current - 1, current, current + 1)
+    )

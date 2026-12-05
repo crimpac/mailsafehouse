@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { api, ApiError, type Enrolment } from "../lib/api";
+import { api, ApiError, type Enrolment, type SessionInfo } from "../lib/api";
 import { CodeField, Field, FormError } from "./Field";
 import { Qr } from "./Qr";
 import { downloadText } from "../lib/download";
@@ -9,14 +9,16 @@ interface Props {
   enrolment: Enrolment;
   /** Password, if the person enrolling just typed it; otherwise asked for. */
   password?: string;
-  onDone: () => void;
+  /** Also sign in as this account (first-run setup); the session goes to `onDone`. */
+  signIn?: boolean;
+  onDone: (session: SessionInfo | null) => void;
 }
 
 /**
  * Authenticator enrolment for a break-glass account: QR code, manual key,
  * recovery codes (shown once) and a code to prove the authenticator works.
  */
-export function EnrolmentPanel({ enrolment, password, onDone }: Props) {
+export function EnrolmentPanel({ enrolment, password, signIn = false, onDone }: Props) {
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
   const [saved, setSaved] = useState(false);
@@ -46,12 +48,13 @@ export function EnrolmentPanel({ enrolment, password, onDone }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await api.post("/auth/local/confirm", {
+      const session = await api.post<SessionInfo | null>("/auth/local/confirm", {
         username: enrolment.username,
         password: password ?? pw,
         code: code.trim(),
+        sign_in: signIn,
       });
-      onDone();
+      onDone(session);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("enrol.confirmFailed", "Could not confirm the code."));
       setBusy(false);

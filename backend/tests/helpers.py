@@ -79,7 +79,7 @@ async def bootstrap_admin(
             "code": code_for(enrol["totp_secret"], -1),
         },
     )
-    assert r.status_code == 204, r.text
+    assert r.status_code == 200 and r.json() is None, r.text
     return enrol
 
 

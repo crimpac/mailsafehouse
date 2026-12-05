@@ -8,6 +8,9 @@ import { pageTitle } from "../lib/theme";
 import { t } from "../i18n";
 import { LanguageSelect } from "./Shell";
 
+/** How the server says a right authenticator code was already used. */
+const CODE_USED = "already used";
+
 /** Break-glass sign-in: password plus authenticator or recovery code. */
 function LocalSignIn() {
   const { setSession } = useApp();
@@ -32,7 +35,13 @@ function LocalSignIn() {
       setSession(s);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("login.failed", "Sign-in failed."));
+      setError(
+        !(err instanceof ApiError)
+          ? t("login.failed", "Sign-in failed.")
+          : err.message.includes(CODE_USED)
+            ? t("login.codeUsed", "This code was already used. Wait for the next one in your authenticator app.")
+            : err.message,
+      );
       setBusy(false);
     }
   };

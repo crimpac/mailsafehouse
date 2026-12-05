@@ -127,9 +127,13 @@ async def test_code_replay_and_lockout(db: Database) -> None:
         code = code_for(enrol["totp_secret"])
         body = {"username": "breakglass", "password": PASSWORD, "code": code}
         assert (await c.post("/api/v1/auth/local/login", json=body)).status_code == 200
-        assert (
-            await c.post("/api/v1/auth/local/login", json=body)
-        ).status_code == 401  # replayed code
+        r = await c.post("/api/v1/auth/local/login", json=body)  # replayed code
+        assert r.status_code == 401 and "already used" in r.json()["detail"]
+        # With a wrong password, the same code says nothing about either.
+        r = await c.post(
+            "/api/v1/auth/local/login", json={**body, "password": "wrong-password-xyz"}
+        )
+        assert r.status_code == 401 and "already used" not in r.json()["detail"]
 
         bad = {
             "username": "breakglass",
@@ -351,6 +355,32 @@ async def test_enrolment_confirmation_has_the_sign_in_lockout(db: Database) -> N
             await settings_store.save(s, LocalAuthSettings(allowed_networks=["10.0.0.0/8"]))
         r = await c.post("/api/v1/auth/local/confirm", json=right)
         assert r.status_code == 403 and "network" in r.json()["detail"]
+
+
+@pg
+async def test_first_setup_signs_in_with_its_code(db: Database) -> None:
+    from s365b.auth.local import issue_setup_token
+
+    services = make_services(db)
+    async with api_client(services) as c:
+        async with db.session() as s:
+            token = await issue_setup_token(s)
+        r = await c.post(
+            "/api/v1/auth/bootstrap",
+            json={"setup_token": token, "username": "breakglass", "password": PASSWORD},
+        )
+        code = code_for(r.json()["totp_secret"])
+        body = {"username": "breakglass", "password": PASSWORD, "code": code}
+        r = await c.post("/api/v1/auth/local/confirm", json={**body, "sign_in": True})
+        assert r.status_code == 200, r.text
+        assert r.json()["username"] == "breakglass" and r.json()["break_glass"]
+        # Signed in: no second code needed (that one could not be used again).
+        assert (await c.get("/api/v1/auth/session")).status_code == 200
+        r = await c.post("/api/v1/auth/local/login", json=body)
+        assert r.status_code == 401 and "already used" in r.json()["detail"]
+    async with db.session() as s:
+        actions = [(a.action, a.details) for a in (await s.execute(select(AuditLog))).scalars()]
+        assert ("auth.login.local", {"recovery_code_used": False, "via": "enrolment"}) in actions
 
 
 async def test_password_checks_run_off_the_event_loop() -> None:

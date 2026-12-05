@@ -97,6 +97,10 @@ class ConfirmTotp(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
     code: str = Field(max_length=16)
+    sign_in: bool = Field(
+        False,
+        description="Also sign in as this account (first-run setup: the code was just used)",
+    )
 
 
 class EntraConfigIn(EntraSettings):
@@ -260,9 +264,16 @@ async def bootstrap(body: Bootstrap, request: Request, services: ServicesDep) ->
     )
 
 
-@router.post("/local/confirm", status_code=status.HTTP_204_NO_CONTENT)
-async def confirm_local_totp(body: ConfirmTotp, request: Request, services: ServicesDep) -> None:
-    """Activate a new or reset local account by proving the authenticator works."""
+@router.post("/local/confirm", response_model=SessionInfo | None)
+async def confirm_local_totp(
+    body: ConfirmTotp, request: Request, response: Response, services: ServicesDep
+) -> SessionInfo | None:
+    """Activate a new or reset local account by proving the authenticator works.
+
+    With ``sign_in`` (first-run setup), also signs in as the account: the
+    password and a fresh code were just checked, and the code cannot be
+    used again for an ordinary sign-in until the next one appears.
+    """
     ip = client_ip(request)
     async with services.db.session() as s:
         local_cfg = await settings_store.load(s, local.LocalAuthSettings)
@@ -292,6 +303,85 @@ async def confirm_local_totp(body: ConfirmTotp, request: Request, services: Serv
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "code, username or password is not correct"
         )
+    if not body.sign_in:
+        return None
+    async with services.db.session() as s:
+        user = (
+            await s.execute(
+                select(UserAccount).where(
+                    UserAccount.username == body.username.strip().lower(),
+                    UserAccount.source == AuthSource.LOCAL,
+                )
+            )
+        ).scalar_one()
+        user.last_login_at = datetime.now(UTC)
+    if user.disabled:
+        return None
+    return await _start_local_session(services, request, response, user, False, via="enrolment")
+
+
+async def _start_local_session(
+    services: Services,
+    request: Request,
+    response: Response,
+    user: UserAccount,
+    used_recovery: bool,
+    *,
+    via: str = "login",
+) -> SessionInfo:
+    """Start a break-glass session: cookie, audit entry and alert.
+
+    Args:
+        services: Services.
+        request: The request.
+        response: Response to set the session cookie on.
+        user: The signed-in account.
+        used_recovery: Whether a recovery code was used.
+        via: ``login``, or ``enrolment`` for first-run setup.
+
+    Returns:
+        The session.
+    """
+    ip = client_ip(request)
+    async with services.db.session() as s:
+        token, row = await create_session(
+            s,
+            user,
+            AuthSource.LOCAL,
+            user.role or UserRole.ADMIN,
+            ip=ip,
+            user_agent=request.headers.get("user-agent", ""),
+        )
+        remaining = len(user.recovery_codes)
+        await audit(
+            s,
+            user.username,
+            "auth.login.local",
+            ip=ip,
+            details={"recovery_code_used": used_recovery, "via": via},
+        )
+        await emit(
+            s,
+            "breakglass_login",
+            Severity.WARNING,
+            f"Break-glass sign-in by {user.username}"
+            + (" using a recovery code" if used_recovery else ""),
+            body={
+                "username": user.username,
+                "ip": ip,
+                "recovery_code_used": used_recovery,
+                "recovery_codes_left": remaining,
+            },
+        )
+    _set_session_cookie(response, services, token, AuthSource.LOCAL)
+    return SessionInfo(
+        username=user.username,
+        display_name=user.display_name,
+        role=row.role,
+        method=AuthSource.LOCAL,
+        break_glass=True,
+        csrf_token=row.csrf_token,
+    )
 
 
 @router.post("/local/login", response_model=SessionInfo)
@@ -338,45 +428,7 @@ async def local_login(
     if error is not None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(error))
 
-    async with services.db.session() as s:
-        token, row = await create_session(
-            s,
-            user,
-            AuthSource.LOCAL,
-            user.role or UserRole.ADMIN,
-            ip=ip,
-            user_agent=request.headers.get("user-agent", ""),
-        )
-        remaining = len(user.recovery_codes)
-        await audit(
-            s,
-            user.username,
-            "auth.login.local",
-            ip=ip,
-            details={"recovery_code_used": used_recovery},
-        )
-        await emit(
-            s,
-            "breakglass_login",
-            Severity.WARNING,
-            f"Break-glass sign-in by {user.username}"
-            + (" using a recovery code" if used_recovery else ""),
-            body={
-                "username": user.username,
-                "ip": ip,
-                "recovery_code_used": used_recovery,
-                "recovery_codes_left": remaining,
-            },
-        )
-    _set_session_cookie(response, services, token, AuthSource.LOCAL)
-    return SessionInfo(
-        username=user.username,
-        display_name=user.display_name,
-        role=row.role,
-        method=AuthSource.LOCAL,
-        break_glass=True,
-        csrf_token=row.csrf_token,
-    )
+    return await _start_local_session(services, request, response, user, used_recovery)
 
 
 @router.get("/entra/login", include_in_schema=True)

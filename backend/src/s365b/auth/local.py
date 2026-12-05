@@ -41,7 +41,10 @@ USERNAME_RE = r"^[a-z0-9][a-z0-9._-]{2,63}$"
 
 
 class LoginError(Exception):
-    """Sign-in refused. The message is safe to show (it never says which part was wrong).
+    """Sign-in refused, with a message that is safe to show.
+
+    It says which part was wrong only to someone who already knows the
+    password (an authenticator code already used).
 
     Attributes:
         locked_now: True if this failure just locked the account.
@@ -378,6 +381,7 @@ async def authenticate(
 
     used_recovery = False
     second_ok = False
+    failure = generic
     if password_ok:
         if "-" in code:
             remaining = await passwords.use_recovery_code_async(list(user.recovery_codes), code)
@@ -390,6 +394,12 @@ async def authenticate(
             if step is not None:
                 user.totp_last_step = step
                 second_ok = True
+            elif totp.reused(secret, code, user.totp_last_step):
+                # Only said when the password was right: someone who knows it
+                # learns nothing, and the owner learns to wait for the next code.
+                failure = LoginError(
+                    "this code was already used; wait for the next one in your authenticator app"
+                )
 
     if not (password_ok and second_ok):
         user.failed_logins += 1
@@ -397,7 +407,7 @@ async def authenticate(
             user.locked_until = now + LOCKOUT
             user.failed_logins = 0
             raise LoginError(str(generic), locked_now=True)
-        raise generic
+        raise failure
     user.failed_logins = 0
     user.locked_until = None
     user.last_login_at = now
