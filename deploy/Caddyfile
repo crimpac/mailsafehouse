@@ -8,6 +8,9 @@
 {
 	# No admin API: the config is changed by recreating the container.
 	admin off
+	# Browsers send no name when the server is reached by IP address; use the
+	# configured one, so S365B_HOSTNAME can be an IP address too.
+	default_sni {$S365B_HOSTNAME}
 }
 
 {$S365B_HOSTNAME} {

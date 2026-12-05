@@ -289,14 +289,27 @@ check_port() {
 
 check_host() {
     if [ -z "$HOST" ]; then
-        HOST="$(hostname -f 2>/dev/null || hostname)"
-        ask "Name people will use to reach this server (DNS name)" "$HOST"
+        HOST="$(default_host)"
+        ask "DNS name or IP address people will use to reach this server" "$HOST"
         HOST="$REPLY"
     fi
     case "$HOST" in
         ''|*[!A-Za-z0-9.-]*) die "'$HOST' is not a valid host name" ;;
     esac
     ok "Host name $HOST"
+}
+
+# This server's DNS name if it resolves to a real address, else its IP
+# address (Ubuntu maps its own name to 127.0.1.1, which nobody else can use).
+default_host() {
+    local fqdn ip
+    fqdn="$(hostname -f 2>/dev/null || hostname)"
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')"
+    if [[ "$fqdn" == *.* ]] && getent ahostsv4 "$fqdn" 2>/dev/null | awk '{print $1}' | grep -qv '^127\.'; then
+        echo "$fqdn"
+    else
+        echo "${ip:-$fqdn}"
+    fi
 }
 
 check_resources() {

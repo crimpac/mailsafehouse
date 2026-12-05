@@ -22,7 +22,8 @@ yourself.
   OneDrives you protect, plus room to grow. Backups are compressed and
   deduplicated, so this is an upper bound.
 - **A DNS name** for the server (for example `backup.example.com`) that
-  resolves on your network.
+  resolves on your network, or else a **fixed IP address**. The web UI's
+  certificate is for that name or address, so use it to open the web UI.
 - **Outbound HTTPS** to Microsoft 365 (`graph.microsoft.com`,
   `login.microsoftonline.com`, `outlook.office365.com`) and to GitHub and
   Docker Hub while installing.
@@ -45,7 +46,8 @@ installed until you agree. It:
    it is missing.
 3. Checks that **port 8443** is free. If something else uses it, it shows
    what, and asks for another port.
-4. Asks for the server's DNS name.
+4. Asks for the server's DNS name or IP address. It suggests the DNS name
+   if it resolves on the network, otherwise the server's IP address.
 5. Notes any other containers already running on the server.
 6. Shows the plan, and asks before changing anything.
 
