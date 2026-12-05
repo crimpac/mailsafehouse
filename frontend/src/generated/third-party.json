@@ -1,0 +1,305 @@
+{
+  "packages": [
+    {
+      "name": "Python",
+      "version": "3.13",
+      "license": "PSF-2.0",
+      "url": "https://www.python.org/",
+      "part": "container"
+    },
+    {
+      "name": "PostgreSQL",
+      "version": "17",
+      "license": "PostgreSQL",
+      "url": "https://www.postgresql.org/",
+      "part": "container"
+    },
+    {
+      "name": "Caddy",
+      "version": "2",
+      "license": "Apache-2.0",
+      "url": "https://caddyserver.com/",
+      "part": "container"
+    },
+    {
+      "name": "@formatjs/fast-memoize",
+      "version": "3.1.8",
+      "license": "MIT",
+      "url": "https://github.com/formatjs/formatjs#readme",
+      "part": "web"
+    },
+    {
+      "name": "@formatjs/icu-messageformat-parser",
+      "version": "3.5.23",
+      "license": "MIT",
+      "url": "https://github.com/formatjs/formatjs",
+      "part": "web"
+    },
+    {
+      "name": "@formatjs/icu-skeleton-parser",
+      "version": "2.1.13",
+      "license": "MIT",
+      "url": "https://github.com/formatjs/formatjs",
+      "part": "web"
+    },
+    {
+      "name": "@formatjs/intl",
+      "version": "6.2.1",
+      "license": "MIT",
+      "url": "https://formatjs.github.io",
+      "part": "web"
+    },
+    {
+      "name": "@oddbird/popover-polyfill",
+      "version": "0.7.3",
+      "license": "BSD-3-Clause",
+      "url": "https://popover.oddbird.net/",
+      "part": "web"
+    },
+    {
+      "name": "ansi-regex",
+      "version": "5.0.1",
+      "license": "MIT",
+      "url": "https://github.com/chalk/ansi-regex",
+      "part": "web"
+    },
+    {
+      "name": "ansi-styles",
+      "version": "4.3.0",
+      "license": "MIT",
+      "url": "https://github.com/chalk/ansi-styles",
+      "part": "web"
+    },
+    {
+      "name": "camelcase",
+      "version": "5.3.1",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/camelcase",
+      "part": "web"
+    },
+    {
+      "name": "cliui",
+      "version": "6.0.0",
+      "license": "ISC",
+      "url": "https://github.com/yargs/cliui",
+      "part": "web"
+    },
+    {
+      "name": "color-convert",
+      "version": "2.0.1",
+      "license": "MIT",
+      "url": "https://github.com/Qix-/color-convert",
+      "part": "web"
+    },
+    {
+      "name": "color-name",
+      "version": "1.1.4",
+      "license": "MIT",
+      "url": "https://github.com/colorjs/color-name",
+      "part": "web"
+    },
+    {
+      "name": "decamelize",
+      "version": "1.2.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/decamelize",
+      "part": "web"
+    },
+    {
+      "name": "dijkstrajs",
+      "version": "1.0.3",
+      "license": "MIT",
+      "url": "https://github.com/tcort/dijkstrajs",
+      "part": "web"
+    },
+    {
+      "name": "emoji-regex",
+      "version": "8.0.0",
+      "license": "MIT",
+      "url": "https://mths.be/emoji-regex",
+      "part": "web"
+    },
+    {
+      "name": "find-up",
+      "version": "4.1.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/find-up",
+      "part": "web"
+    },
+    {
+      "name": "get-caller-file",
+      "version": "2.0.5",
+      "license": "ISC",
+      "url": "https://github.com/stefanpenner/get-caller-file#readme",
+      "part": "web"
+    },
+    {
+      "name": "input-switch-polyfill",
+      "version": "1.12.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/tomayac/input-switch-polyfill#readme",
+      "part": "web"
+    },
+    {
+      "name": "intl-messageformat",
+      "version": "12.2.1",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/formatjs/formatjs",
+      "part": "web"
+    },
+    {
+      "name": "is-fullwidth-code-point",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/is-fullwidth-code-point",
+      "part": "web"
+    },
+    {
+      "name": "locate-path",
+      "version": "5.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/locate-path",
+      "part": "web"
+    },
+    {
+      "name": "p-limit",
+      "version": "2.3.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/p-limit",
+      "part": "web"
+    },
+    {
+      "name": "p-locate",
+      "version": "4.1.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/p-locate",
+      "part": "web"
+    },
+    {
+      "name": "p-try",
+      "version": "2.2.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/p-try",
+      "part": "web"
+    },
+    {
+      "name": "path-exists",
+      "version": "4.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/path-exists",
+      "part": "web"
+    },
+    {
+      "name": "pngjs",
+      "version": "5.0.0",
+      "license": "MIT",
+      "url": "https://github.com/lukeapage/pngjs",
+      "part": "web"
+    },
+    {
+      "name": "qrcode",
+      "version": "1.5.4",
+      "license": "MIT",
+      "url": "https://github.com/soldair/node-qrcode",
+      "part": "web"
+    },
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT",
+      "url": "https://react.dev/",
+      "part": "web"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT",
+      "url": "https://react.dev/",
+      "part": "web"
+    },
+    {
+      "name": "react-intl",
+      "version": "12.2.3",
+      "license": "BSD-3-Clause",
+      "url": "https://formatjs.github.io/docs/react-intl",
+      "part": "web"
+    },
+    {
+      "name": "require-directory",
+      "version": "2.1.1",
+      "license": "MIT",
+      "url": "https://github.com/troygoode/node-require-directory/",
+      "part": "web"
+    },
+    {
+      "name": "require-main-filename",
+      "version": "2.0.0",
+      "license": "ISC",
+      "url": "https://github.com/yargs/require-main-filename#readme",
+      "part": "web"
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT",
+      "url": "https://react.dev/",
+      "part": "web"
+    },
+    {
+      "name": "set-blocking",
+      "version": "2.0.0",
+      "license": "ISC",
+      "url": "https://github.com/yargs/set-blocking#readme",
+      "part": "web"
+    },
+    {
+      "name": "string-width",
+      "version": "4.2.3",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/string-width",
+      "part": "web"
+    },
+    {
+      "name": "strip-ansi",
+      "version": "6.0.1",
+      "license": "MIT",
+      "url": "https://github.com/chalk/strip-ansi",
+      "part": "web"
+    },
+    {
+      "name": "which-module",
+      "version": "2.0.1",
+      "license": "ISC",
+      "url": "https://github.com/nexdrew/which-module#readme",
+      "part": "web"
+    },
+    {
+      "name": "wrap-ansi",
+      "version": "6.2.0",
+      "license": "MIT",
+      "url": "https://github.com/chalk/wrap-ansi",
+      "part": "web"
+    },
+    {
+      "name": "y18n",
+      "version": "4.0.3",
+      "license": "ISC",
+      "url": "https://github.com/yargs/y18n",
+      "part": "web"
+    },
+    {
+      "name": "yargs",
+      "version": "15.4.1",
+      "license": "MIT",
+      "url": "https://yargs.js.org/",
+      "part": "web"
+    },
+    {
+      "name": "yargs-parser",
+      "version": "18.1.3",
+      "license": "ISC",
+      "url": "https://github.com/yargs/yargs-parser",
+      "part": "web"
+    }
+  ]
+}

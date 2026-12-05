@@ -1,0 +1,15 @@
+# Only backend/ and frontend/ sources go into the image build.
+**
+!backend/pyproject.toml
+!backend/README.md
+!backend/src/**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/public/**
+!frontend/src/**
+!frontend/scripts/**
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,9 @@
+Mail Safehouse
+Copyright 2026 Crimson Pacific Networks
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes open-source software from third parties under their own
+licences. The web app's are listed in frontend/public/third-party-licenses.txt
+(served beside the app); the server's Python packages carry their licence
+files in the container image. The About page in the app lists them all.

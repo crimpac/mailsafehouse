@@ -1,0 +1,9 @@
+# Documentation toolchain (see docs/adr/0001-documentation-tooling.md)
+sphinx>=8.1
+myst-parser>=4.0
+furo>=2024.8.6
+sphinx-autoapi>=3.3
+sphinxcontrib-mermaid>=1.0
+sphinx-copybutton>=0.5
+sphinx-design>=0.6
+sphinx-autobuild>=2024.10.3

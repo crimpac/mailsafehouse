@@ -1,0 +1,27 @@
+# Reverse proxy and TLS for Mail Safehouse.
+#
+# By default Caddy issues a certificate from its own local CA ("tls internal"),
+# which suits a LAN-only server (browsers will warn until the CA is trusted).
+# For a public DNS name, remove the `tls internal` line and publish port 80 in
+# compose.yaml; Caddy will obtain a Let's Encrypt certificate automatically.
+
+{
+	# No admin API: the config is changed by recreating the container.
+	admin off
+}
+
+{$S365B_HOSTNAME} {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy api:8000
+}

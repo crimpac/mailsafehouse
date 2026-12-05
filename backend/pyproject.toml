@@ -1,0 +1,110 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mailsafehouse"
+description = "Self-hosted, modular Microsoft 365 backup"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.13"
+dynamic = ["version"]
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "blake3>=1.0",
+    "croniter>=2.0",
+    "cryptography>=44",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "icalendar>=7.0",
+    "jinja2>=3.1",
+    "aiosmtplib>=3.0",
+    "msal>=1.31",
+    "packaging>=24",
+    "procrastinate>=3.0",
+    "psycopg[binary,pool]>=3.2",
+    "pyotp>=2.9",
+    "python-multipart>=0.0.20",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "structlog>=24.4",
+    "typer>=0.15",
+    "tzdata>=2025.2",
+    "uvicorn[standard]>=0.34",
+    "zstandard>=0.23",
+]
+
+[project.optional-dependencies]
+dev = [
+    "interrogate>=1.7",
+    "mypy>=1.14",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "respx>=0.22",
+    "ruff>=0.9",
+]
+
+[project.scripts]
+s365b = "s365b.cli:app"
+
+# Built-in modules register through the same entry point group third-party
+# modules use. Phase 0 ships none; each is added when it is implemented.
+[project.entry-points."s365b.modules"]
+entra = "s365b.modules.entra:EntraModule"
+exchange = "s365b.modules.exchange:ExchangeModule"
+onedrive = "s365b.modules.onedrive:OneDriveModule"
+
+[tool.hatch.version]
+path = "src/s365b/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/s365b"]
+
+# --- Lint / docs-in-code enforcement ---------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "D", "ASYNC", "RUF", "SIM", "PTH"]
+ignore = [
+    "D105", # magic methods
+    "D107", # __init__ documented on the class
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "S105", "S106", "RUF012", "ASYNC240"]
+"src/s365b/db/migrations/**" = ["D", "E501"]
+
+[tool.interrogate]
+fail-under = 100
+ignore-init-method = true
+ignore-magic = true
+ignore-private = true
+ignore-semiprivate = true
+ignore-nested-functions = true
+exclude = ["tests", "src/s365b/db/migrations"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["msal.*", "procrastinate.*", "zstandard.*", "blake3.*", "croniter.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+    "postgres: needs a PostgreSQL database (S365B_TEST_DATABASE_URL)",
+]
