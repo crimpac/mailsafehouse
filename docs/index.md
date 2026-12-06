@@ -26,6 +26,7 @@ guide/install
 guide/first-steps
 guide/backup-restore
 guide/maintenance
+about
 ```
 
 ```{toctree}

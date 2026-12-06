@@ -79,11 +79,12 @@ Good to know:
 - Rebuilding the catalog from a repository alone (today, back up the
   database too: see [storage](docs/planning/storage.md)).
 
-## Licence
+## License
 
 Copyright 2026 Crimson Pacific Networks. Licensed under the Apache License
 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The open-source software
-it is built on is listed, with licences, on the app's About page.
+it is built on is listed, with licenses and links, on the app's About page
+and at [mailsafehouse.com/about.html](https://mailsafehouse.com/about.html).
 
 ## Building the documentation
 

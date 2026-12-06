@@ -21,6 +21,12 @@ describe("third-party list", () => {
     }
   });
 
+  it("lists the same web app packages on the docs site", () => {
+    const docs = here("../../../docs/_generated/third-party.md");
+    for (const p of web) expect(docs, p.name).toContain(`| ${p.version} | ${p.license} |`);
+    for (const p of web) expect(docs, p.name).toContain(`[${p.name}](`);
+  });
+
   it("names a license for each package", () => {
     for (const p of listing.packages) expect(p.license, p.name).not.toBe("");
   });
