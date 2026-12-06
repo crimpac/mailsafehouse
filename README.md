@@ -12,7 +12,8 @@ for hosted Microsoft 365 backup services, for small organizations.
 
 ## Install
 
-On a server running **Ubuntu 26.04 LTS** (24.04 also works):
+On a server running **Ubuntu 26.04 LTS** (24.04 also works), or **RHEL, Rocky
+Linux, AlmaLinux or Oracle Linux 9 or 10**:
 
 ```bash
 curl -fsSL https://mailsafehouse.com/install.sh | bash

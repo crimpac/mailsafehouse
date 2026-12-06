@@ -25,9 +25,10 @@ authors. Each is used under its own license, linked from its name.
 
 ## Installed by the installer
 
-When Docker is missing, {doc}`guide/install` installs it from Docker's own apt
-repository or, where Docker has no packages for the Ubuntu release yet, from
-Ubuntu's. Either way it is open-source software:
+When Docker is missing, {doc}`guide/install` installs it from Docker's own
+repository (apt on Ubuntu, dnf on RHEL and its relatives) or, where Docker has
+no packages for an Ubuntu release yet, from Ubuntu's. Either way it is
+open-source software:
 
 | Name | License |
 |---|---|

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Mail Safehouse installer for Ubuntu 26.04 LTS (24.04 also works).
+# Mail Safehouse installer for Ubuntu 26.04 LTS (24.04 also works) and for
+# Red Hat Enterprise Linux, Rocky Linux, AlmaLinux and Oracle Linux 9 or 10.
 #
 #   curl -fsSL https://mailsafehouse.com/install.sh | bash
 #
@@ -121,7 +122,10 @@ confirm() {  # confirm "Question" -> 0 for yes
 # version_ge 29.1.3 24.0 -> true
 version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]; }
 
-pkg_installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"; }
+pkg_installed() {
+    if [ "$FAMILY" = el ]; then rpm -q "$1" >/dev/null 2>&1
+    else dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"; fi
+}
 
 # Listening on the host, or published by a container (which may not show
 # in ss when Docker's userland proxy is off).
@@ -138,20 +142,38 @@ check_os() {
     # shellcheck disable=SC1091
     . /etc/os-release
     CODENAME="${VERSION_CODENAME:-}"
-    if [ "${ID:-}" != "ubuntu" ]; then
-        die "this installer is for Ubuntu 26.04 LTS. For other systems, follow the manual install: $DOCS"
+    MAJOR="${VERSION_ID%%.*}"
+    local name="${PRETTY_NAME:-${ID:-?} ${VERSION_ID:-?}}"
+    case "${ID:-}" in
+        ubuntu)
+            FAMILY=debian
+            case "${VERSION_ID:-}" in
+                26.04) ok "Ubuntu ${VERSION_ID}" ;;
+                24.04) ok "Ubuntu ${VERSION_ID} (supported; 26.04 is recommended)" ;;
+                *) die "Ubuntu ${VERSION_ID:-?} is not supported; use 26.04 LTS (or 24.04 LTS)" ;;
+            esac
+            ;;
+        rhel|rocky|almalinux|ol)
+            FAMILY=el
+            case "$MAJOR" in
+                9|10) ok "$name" ;;
+                *) die "$name is not supported; use version 9 or 10 (Docker's packages for 8 conflict with its own container tools)" ;;
+            esac
+            ;;
+        *)
+            die "this installer is for Ubuntu 26.04 LTS and for RHEL, Rocky Linux, AlmaLinux or Oracle Linux 9 or 10, not $name. For other systems, follow the manual install: $DOCS"
+            ;;
+    esac
+    case "$(uname -m)" in
+        x86_64) ARCH=amd64 ;;
+        aarch64) ARCH=arm64 ;;
+        *) die "architecture $(uname -m) is not supported (x86_64 or aarch64 only)" ;;
+    esac
+    ok "Architecture $(uname -m)"
+    if ! command -v ss >/dev/null; then
+        if [ "$FAMILY" = el ]; then die "the 'ss' command is missing; install it with: sudo dnf install -y iproute"; fi
+        die "the 'ss' command is missing; install it with: sudo apt-get install -y iproute2"
     fi
-    case "${VERSION_ID:-}" in
-        26.04) ok "Ubuntu ${VERSION_ID}" ;;
-        24.04) ok "Ubuntu ${VERSION_ID} (supported; 26.04 is recommended)" ;;
-        *) die "Ubuntu ${VERSION_ID:-?} is not supported; use 26.04 LTS (or 24.04 LTS)" ;;
-    esac
-    ARCH="$(dpkg --print-architecture)"
-    case "$ARCH" in
-        amd64|arm64) ok "Architecture $ARCH" ;;
-        *) die "architecture $ARCH is not supported (amd64 or arm64 only)" ;;
-    esac
-    command -v ss >/dev/null || die "the 'ss' command (iproute2) is missing"
 }
 
 check_existing() {
@@ -176,6 +198,13 @@ check_docker() {
     DOCKER_ACTION="none"
     DOCKER_DESC=""
     if ! command -v docker >/dev/null; then
+        if [ "$FAMILY" = el ]; then
+            check_el_repos
+            DOCKER_ACTION="install-docker"
+            DOCKER_DESC="Docker Engine and the Compose plugin, from Docker's own dnf repository (download.docker.com, added as /etc/yum.repos.d/docker-ce.repo; dnf imports Docker's signing key): docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin"
+            note "Docker is not installed"
+            return
+        fi
         if curl -fsI "https://download.docker.com/linux/ubuntu/dists/${CODENAME}/Release" >/dev/null 2>&1; then
             DOCKER_ACTION="install-docker"
             DOCKER_DESC="Docker Engine and the Compose plugin, from Docker's own apt repository (download.docker.com): docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin"
@@ -194,7 +223,11 @@ check_docker() {
     local client
     client="$(docker --version 2>/dev/null || true)"
     case "$client" in
-        *[Pp]odman*) die "'docker' here is Podman. Mail Safehouse supports Docker only: $DOCS" ;;
+        *[Pp]odman*)
+            if [ "$FAMILY" = el ]; then
+                die "'docker' here is Podman (the podman-docker package). Mail Safehouse needs Docker, whose packages conflict with podman-docker. Remove it (sudo dnf remove podman-docker; Podman itself can stay) and run this again; the installer then offers Docker."
+            fi
+            die "'docker' here is Podman. Mail Safehouse supports Docker only: $DOCS" ;;
     esac
 
     if ! $SUDO docker version >/dev/null 2>&1; then
@@ -233,8 +266,9 @@ check_docker() {
 
     if ! version_ge "$engine" "$MIN_ENGINE"; then
         if [ "$COMMERCIAL" = 0 ] && [ "$source" = docker ]; then
+            [ "$FAMILY" = el ] && check_el_repos
             DOCKER_ACTION="upgrade-docker"
-            DOCKER_DESC="upgrade Docker Engine $engine (too old; $MIN_ENGINE or later needed) from Docker's apt repository"
+            DOCKER_DESC="upgrade Docker Engine $engine (too old; $MIN_ENGINE or later needed) from Docker's $(pkg_tool) repository"
             note "Docker Engine $engine is older than $MIN_ENGINE"
             return
         fi
@@ -249,8 +283,9 @@ check_docker() {
         local why="missing"
         [ -n "$compose" ] && why="$compose is too old"
         if [ "$COMMERCIAL" = 0 ] && [ "$source" = docker ]; then
+            [ "$FAMILY" = el ] && check_el_repos
             DOCKER_ACTION="add-compose-docker"
-            DOCKER_DESC="the Docker Compose plugin ($why; $MIN_COMPOSE or later needed): docker-compose-plugin from Docker's apt repository"
+            DOCKER_DESC="the Docker Compose plugin ($why; $MIN_COMPOSE or later needed): docker-compose-plugin from Docker's $(pkg_tool) repository"
         elif [ "$COMMERCIAL" = 0 ] && [ "$source" = ubuntu ]; then
             DOCKER_ACTION="add-compose-ubuntu"
             DOCKER_DESC="the Docker Compose plugin ($why; $MIN_COMPOSE or later needed): docker-compose-v2 from Ubuntu"
@@ -262,6 +297,23 @@ check_docker() {
     fi
     ok "Docker Compose $compose"
     DOCKER_DESC="nothing: Docker is ready"
+}
+
+pkg_tool() { if [ "$FAMILY" = el ]; then echo dnf; else echo apt; fi; }
+
+# Docker's packages for this release exist, and so do the system's own
+# repositories they need (container-selinux comes from AppStream: on RHEL,
+# only once the server is registered).
+check_el_repos() {
+    local url="https://download.docker.com/linux/rhel/$MAJOR/$(uname -m)/stable/repodata/repomd.xml"
+    curl -fsI "$url" >/dev/null 2>&1 \
+        || die "Docker has no packages for this release at download.docker.com (checked $url). Install Docker Engine yourself, then run this again."
+    if ! dnf -q repoquery container-selinux 2>/dev/null | grep -q .; then
+        if [ "${ID:-}" = rhel ]; then
+            die "this server's own package repositories are not available, and Docker needs container-selinux from AppStream. Register it first (sudo subscription-manager register), then run this again."
+        fi
+        die "Docker needs the container-selinux package from this system's AppStream repository, which dnf cannot find. Enable AppStream, then run this again."
+    fi
 }
 
 check_port() {
@@ -303,7 +355,7 @@ check_host() {
 # address (Ubuntu maps its own name to 127.0.1.1, which nobody else can use).
 default_host() {
     local fqdn ip
-    fqdn="$(hostname -f 2>/dev/null || hostname)"
+    fqdn="$(hostname -f 2>/dev/null || hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
     ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')"
     if [[ "$fqdn" == *.* ]] && getent ahostsv4 "$fqdn" 2>/dev/null | awk '{print $1}' | grep -qv '^127\.'; then
         echo "$fqdn"
@@ -359,6 +411,10 @@ show_plan() {
     say ""
     say "  ${DIM}Nothing else on this server is changed. No firewall rules are added:${RESET}"
     say "  ${DIM}keep the server on your LAN or VPN, never on the internet.${RESET}"
+    if systemctl is-active --quiet firewalld 2>/dev/null; then
+        say "  ${DIM}firewalld is running. Docker opens published ports itself; if other${RESET}"
+        say "  ${DIM}computers cannot reach port $PORT, see the install guide.${RESET}"
+    fi
     say ""
 }
 
@@ -366,6 +422,16 @@ show_plan() {
 
 install_prerequisites() {
     local missing=()
+    if [ "$FAMILY" = el ]; then
+        # By command: EL ships curl as curl-minimal, which "dnf install curl" fights.
+        command -v tar >/dev/null || missing+=(tar)
+        pkg_installed ca-certificates || missing+=(ca-certificates)
+        if [ "${#missing[@]}" -gt 0 ]; then
+            say "Installing ${missing[*]}…"
+            $SUDO dnf -y -q install "${missing[@]}"
+        fi
+        return
+    fi
     for p in ca-certificates curl tar; do pkg_installed "$p" || missing+=("$p"); done
     if [ "${#missing[@]}" -gt 0 ]; then
         say "Installing ${missing[*]}…"
@@ -375,6 +441,14 @@ install_prerequisites() {
 }
 
 docker_repo() {
+    if [ "$FAMILY" = el ]; then
+        # The major version, not $releasever: RHEL locked to a minor release
+        # expands that to e.g. 9.4, which Docker's server does not have.
+        curl -fsSL https://download.docker.com/linux/rhel/docker-ce.repo \
+            | sed "s/\$releasever/$MAJOR/g" \
+            | $SUDO tee /etc/yum.repos.d/docker-ce.repo >/dev/null
+        return
+    fi
     $SUDO install -m 0755 -d /etc/apt/keyrings
     $SUDO curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
     $SUDO chmod a+r /etc/apt/keyrings/docker.asc
@@ -390,17 +464,29 @@ install_docker() {
         install-docker)
             say "Installing Docker Engine from Docker's repository…"
             docker_repo
-            $SUDO apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            if [ "$FAMILY" = el ]; then
+                $SUDO dnf -y -q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            else
+                $SUDO apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            fi
             ;;
         upgrade-docker)
             say "Upgrading Docker Engine…"
             docker_repo
-            $SUDO apt-get install -y -qq --only-upgrade docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            if [ "$FAMILY" = el ]; then
+                $SUDO dnf -y -q upgrade docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            else
+                $SUDO apt-get install -y -qq --only-upgrade docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            fi
             ;;
         add-compose-docker)
             say "Installing the Docker Compose plugin…"
             docker_repo
-            $SUDO apt-get install -y -qq docker-compose-plugin
+            if [ "$FAMILY" = el ]; then
+                $SUDO dnf -y -q install docker-compose-plugin
+            else
+                $SUDO apt-get install -y -qq docker-compose-plugin
+            fi
             ;;
         install-ubuntu|add-compose-ubuntu)
             say "Installing Docker from Ubuntu's packages…"

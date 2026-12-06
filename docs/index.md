@@ -12,7 +12,8 @@ Mail Safehouse yourself. Found a problem?
 [Open an issue](https://github.com/crimpac/mailsafehouse/issues).
 :::
 
-**Start here:** {doc}`guide/install`, one command on Ubuntu 26.04:
+**Start here:** {doc}`guide/install`, one command on Ubuntu 26.04 or
+RHEL, Rocky Linux, AlmaLinux and Oracle Linux 9 or 10:
 
 ```bash
 curl -fsSL https://mailsafehouse.com/install.sh | bash

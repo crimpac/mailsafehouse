@@ -1,8 +1,9 @@
 # Install
 
 Mail Safehouse runs as a small set of Docker containers on one Linux server.
-The installer sets everything up on **Ubuntu 26.04 LTS** (24.04 also works)
-with one command.
+The installer sets everything up with one command on **Ubuntu 26.04 LTS**
+(24.04 also works) or on **Red Hat Enterprise Linux, Rocky Linux, AlmaLinux
+or Oracle Linux 9 or 10**.
 
 :::{admonition} Beta
 :class: warning
@@ -13,8 +14,11 @@ yourself.
 
 ## What you need
 
-- **A server running Ubuntu 26.04 LTS**, amd64 or arm64, that you can reach
-  from your network. A **dedicated server is recommended**: it holds a copy
+- **A server running Ubuntu 26.04 LTS** (or 24.04), or **RHEL, Rocky Linux,
+  AlmaLinux or Oracle Linux 9 or 10**, on x86-64 or ARM64, that you can
+  reach from your network. A RHEL server must be registered
+  (`subscription-manager register`), because Docker needs a package from
+  its AppStream repository. A **dedicated server is recommended**: it holds a copy
   of your whole tenant. It can share a server with other containers if it
   has to.
 - **2 CPU cores and 4 GB of memory** for a small tenant (about 10 users).
@@ -41,7 +45,7 @@ curl -fsSL https://mailsafehouse.com/install.sh | bash
 The installer first **checks the server and shows its plan**; nothing is
 installed until you agree. It:
 
-1. Checks the Ubuntu version, memory and disk space.
+1. Checks the Linux version, memory and disk space.
 2. Checks Docker (see [Docker](#docker) below) and offers to install it if
    it is missing.
 3. Checks that **port 8443** is free. If something else uses it, it shows
@@ -87,7 +91,9 @@ Mail Safehouse needs **Docker Engine 24.0 or later** with the **Compose
 plugin 2.20 or later**. Podman is not supported.
 
 - **No Docker yet:** the installer offers Docker Engine from Docker's own
-  apt repository (`docker-ce`, `docker-compose-plugin` and friends).
+  repository (`docker-ce`, `docker-compose-plugin` and friends): apt on
+  Ubuntu, dnf on RHEL and its relatives (as
+  `/etc/yum.repos.d/docker-ce.repo`).
 - **Docker from Ubuntu** (`docker.io`, `docker-compose-v2`) or **Docker CE**:
   used as it is; a missing or old Compose plugin is offered from the same
   source.
@@ -98,6 +104,10 @@ plugin 2.20 or later**. Podman is not supported.
   recommended.
 - **Docker as a snap:** not supported; remove it and run the installer
   again to get Docker from apt.
+- **Podman's `docker` command** (the `podman-docker` package on RHEL and its
+  relatives) conflicts with Docker's packages. Remove it with
+  `sudo dnf remove podman-docker` and run the installer again. Podman itself
+  can stay installed beside Docker.
 
 ## After installing
 
@@ -142,6 +152,15 @@ internet**, and allow its port only from the networks that need it. The
 installer adds no firewall rules. Note that Docker's published ports bypass
 `ufw`; see [network access](../planning/deployment.md#network-access-your-responsibility)
 for how to restrict them.
+
+On RHEL and its relatives, `firewalld` is on by default. Docker opens the
+ports it publishes itself; if other computers still cannot reach the web
+UI, open its port:
+
+```bash
+sudo firewall-cmd --permanent --add-port=8443/tcp
+sudo firewall-cmd --reload
+```
 
 ## Install by hand
 
