@@ -4,7 +4,7 @@ import { Logo } from "../components/Logo";
 import { TasksIndicator } from "../components/Tasks";
 import { api, setCsrfToken } from "../lib/api";
 import { ROLE_LABELS, hasRole, useApp } from "../lib/app";
-import { Link, navigate, takePendingFocus, usePath } from "../lib/router";
+import { Link, headingWantsFocus, navigate, usePath } from "../lib/router";
 import { type ThemeChoice, setStoredTheme, storedTheme } from "../lib/theme";
 import { BETA_LANGUAGES, LANGUAGES, PSEUDO, setStoredLanguage, storedLanguage, t, tx } from "../i18n";
 
@@ -268,7 +268,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   // After moving to another page, focus its heading: screen readers announce
   // the new page, and keyboard users continue from the top of it.
   useEffect(() => {
-    if (takePendingFocus()) heading.current?.focus({ preventScroll: true });
+    if (headingWantsFocus(path)) heading.current?.focus({ preventScroll: true });
   }, [path]);
   return (
     <header className="page-head">

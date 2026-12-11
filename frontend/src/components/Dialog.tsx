@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { t } from "../i18n";
 
 interface DialogProps {
@@ -17,14 +17,25 @@ interface DialogProps {
  */
 export function Dialog({ open, title, onClose, children, closedBy, wide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  // The content is rendered once the dialog is open, so an autoFocus inside
+  // it takes effect (focus() on an element of a closed dialog does nothing).
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    setShown(open);
   }, [open]);
+
+  // Nothing asked for focus: start at the first field rather than at Close.
+  useEffect(() => {
+    if (!shown || document.activeElement !== closeRef.current) return;
+    ref.current?.querySelector<HTMLElement>(".dialog-body :is(input, select, textarea):not([disabled], [type=hidden])")?.focus();
+  }, [shown]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -43,12 +54,12 @@ export function Dialog({ open, title, onClose, children, closedBy, wide }: Dialo
     >
       <header className="dialog-head">
         <h1 id={titleId}>{title}</h1>
-        <button type="button" className="icon-button" onClick={() => ref.current?.close()}>
+        <button ref={closeRef} type="button" className="icon-button" onClick={() => ref.current?.close()}>
           <span aria-hidden="true">✕</span>
           <span className="visually-hidden">{t("common.close", "Close")}</span>
         </button>
       </header>
-      {open && children}
+      <div className="dialog-body">{open && shown && children}</div>
     </dialog>
   );
 }

@@ -6,18 +6,20 @@ import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from
 
 const listeners = new Set<() => void>();
 
-// Set by an in-app navigation (or Back/Forward), so the next page heading can
-// take focus and screen readers announce the new page. Not set on first load.
-let pendingFocus = false;
+// The page just moved to in-app (or by Back/Forward): until the user presses a
+// key or the pointer, that page's heading takes focus whenever it (re)appears,
+// e.g. once more after loading, so screen readers announce the new page. Not
+// set on first load.
+let focusPath: string | null = null;
 window.addEventListener("popstate", () => {
-  pendingFocus = true;
+  focusPath = location.pathname;
 });
+for (const type of ["keydown", "pointerdown"])
+  document.addEventListener(type, () => (focusPath = null), { capture: true });
 
-/** True once after a navigation: the page heading should take focus. */
-export function takePendingFocus(): boolean {
-  const was = pendingFocus;
-  pendingFocus = false;
-  return was;
+/** Whether the heading of the page at `path` should take focus now. */
+export function headingWantsFocus(path: string): boolean {
+  return focusPath === path;
 }
 
 function subscribe(fn: () => void): () => void {
@@ -34,7 +36,7 @@ export function navigate(to: string, { replace = false } = {}): void {
   if (to === location.pathname + location.search) return;
   if (replace) history.replaceState(null, "", to);
   else history.pushState(null, "", to);
-  pendingFocus = true;
+  focusPath = location.pathname;
   for (const fn of listeners) fn();
   window.scrollTo(0, 0);
 }

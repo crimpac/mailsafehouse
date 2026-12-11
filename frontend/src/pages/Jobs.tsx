@@ -862,6 +862,7 @@ export function JobsPage() {
             type="button"
             className="button secondary"
             onClick={() => setDeleting(null)}
+            autoFocus
           >
             {t("common.cancel", "Cancel")}
           </button>
