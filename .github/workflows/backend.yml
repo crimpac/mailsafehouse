@@ -4,7 +4,7 @@ name: backend
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths: ["backend/**", "frontend/**", "deploy/**", "Dockerfile", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["backend/**", "frontend/**", "deploy/**", "Dockerfile", ".github/workflows/backend.yml"]
