@@ -20,6 +20,10 @@ SETUP_SCOPES = (
     "https://graph.microsoft.com/AppRoleAssignment.ReadWrite.All",
     "https://graph.microsoft.com/DelegatedPermissionGrant.ReadWrite.All",
     "https://graph.microsoft.com/User.Read",
+    # Read-only, for the wizard: organization and licences (to suggest
+    # modules), and finding people to give a role.
+    "https://graph.microsoft.com/Organization.Read.All",
+    "https://graph.microsoft.com/User.ReadBasic.All",
 )
 _GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
@@ -66,6 +70,22 @@ class DeviceCode:
     verification_uri: str
     interval: int
     expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class DeviceToken:
+    """The delegated access token from a finished sign-in.
+
+    Attributes:
+        access_token: Bearer token for Microsoft Graph. Never log or store it.
+        expires_at: When Entra stops accepting it.
+    """
+
+    access_token: str
+    expires_at: datetime
+
+    def __repr__(self) -> str:
+        return f"DeviceToken(expires_at={self.expires_at.isoformat()})"
 
 
 class DeviceCodeClient:
@@ -119,7 +139,7 @@ class DeviceCodeClient:
             expires_at=datetime.now(UTC) + timedelta(seconds=int(data["expires_in"])),
         )
 
-    async def poll(self, device_code: str) -> str | None:
+    async def poll(self, device_code: str) -> DeviceToken | None:
         """Ask once whether the admin has finished signing in.
 
         Args:
@@ -137,7 +157,11 @@ class DeviceCodeClient:
         )
         data = resp.json()
         if resp.status_code == 200:
-            return str(data["access_token"])
+            lifetime = int(data.get("expires_in", 3600))
+            return DeviceToken(
+                access_token=str(data["access_token"]),
+                expires_at=datetime.now(UTC) + timedelta(seconds=lifetime),
+            )
         if data.get("error") in ("authorization_pending", "slow_down"):
             return None
         raise _error(data)

@@ -7,6 +7,10 @@ not lose track. Flow:
 1. :func:`start` requests a device code and shows the user code.
 2. The UI calls :func:`poll` every few seconds. Once the admin has signed in,
    provisioning starts in the background and :func:`poll` reports its steps.
+   In the setup wizard (``mode="wizard"``) it waits instead: the state is
+   ``signed_in`` and the token is kept in this process's memory (never in
+   the database) for at most :data:`SESSION_LIMIT`, while the wizard reads
+   the tenant and the admin makes choices. :func:`apply` then provisions.
 3. The result (tenant, app registrations, encrypted private keys) is stored
    and Microsoft sign-in is switched on. The delegated token is then
    dropped; nothing that could refresh it was ever requested.
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -52,7 +57,22 @@ STEP_LABELS = {
     "verify": "Test the Backup app's certificate sign-in",
 }
 
-Status = Literal["idle", "waiting", "provisioning", "done", "failed"]
+Status = Literal["idle", "waiting", "signed_in", "provisioning", "done", "failed"]
+Mode = Literal["connect", "wizard"]
+
+# How long the wizard may keep a delegated token, from sign-in to Apply.
+SESSION_LIMIT = timedelta(minutes=30)
+# Stop using a token this long before Entra would refuse it.
+TOKEN_MARGIN = timedelta(minutes=2)
+# Apply needs at least this much of the session left: it must not run out
+# halfway through creating apps.
+APPLY_MIN_LEFT = timedelta(minutes=3)
+
+SESSION_ENDED = "The sign-in session ended. Sign in again to continue; your choices are kept."
+SESSION_RESTARTED = (
+    "The server restarted, which ends the sign-in session. Sign in again to continue;"
+    " your choices are kept."
+)
 
 
 class Step(BaseModel):
@@ -83,6 +103,8 @@ class ConnectState(settings_store.SettingsGroup):
     key = "setup.connect"
 
     status: Status = "idle"
+    mode: Mode = "connect"
+    session_expires_at: datetime | None = None
     user_code: str = ""
     verification_uri: str = ""
     expires_at: datetime | None = None
@@ -96,6 +118,26 @@ class ConnectState(settings_store.SettingsGroup):
 
 _lock = asyncio.Lock()
 _tasks: set[asyncio.Task[None]] = set()
+
+
+class SessionEndedError(Exception):
+    """The wizard's sign-in session is over (or too nearly over to apply)."""
+
+
+@dataclass(slots=True, repr=False)
+class _Session:
+    """The wizard's delegated token. Memory only; never logged or stored."""
+
+    token: str
+    expires_at: datetime
+
+
+_session: _Session | None = None
+
+
+def _drop_session() -> None:
+    global _session
+    _session = None
 
 
 def plans(
@@ -212,12 +254,14 @@ def _device_client(services: Services, client_id: str) -> DeviceCodeClient:
     return DeviceCodeClient(client_id)
 
 
-async def start(services: Services, actor: str) -> ConnectState:
+async def start(services: Services, actor: str, mode: Mode = "connect") -> ConnectState:
     """Request a device code for a tenant administrator.
 
     Args:
         services: Process services.
         actor: Username starting the connection (for the audit log).
+        mode: ``connect`` provisions as soon as the admin has signed in;
+            ``wizard`` keeps the sign-in for the wizard (see :func:`apply`).
 
     Returns:
         The new state, with the user code to show.
@@ -230,6 +274,7 @@ async def start(services: Services, actor: str) -> ConnectState:
         state = await load_state(services)
         if state.status == "provisioning":
             raise RuntimeError("a connection is already being set up")
+        _drop_session()
         async with services.db.session() as s:
             options = await settings_store.load(s, SetupOptions)
         client = _device_client(services, options.public_client_id)
@@ -239,6 +284,7 @@ async def start(services: Services, actor: str) -> ConnectState:
             await client.aclose()
         state = ConnectState(
             status="waiting",
+            mode=mode,
             user_code=code.user_code,
             verification_uri=code.verification_uri,
             expires_at=code.expires_at,
@@ -271,6 +317,7 @@ async def cancel(services: Services) -> ConnectState:
     async with _lock:
         state = await load_state(services)
         if state.status != "provisioning":
+            _drop_session()
             state = ConnectState()
             async with services.db.session() as s:
                 await settings_store.save(s, state)
@@ -288,7 +335,7 @@ async def poll(services: Services) -> ConnectState:
         The current state.
     """
     async with _lock:
-        state = await load_state(services)
+        state = await _check_session(services, await load_state(services))
         now = datetime.now(UTC)
         if state.status != "waiting" or (state.next_poll_at and now < state.next_poll_at):
             return state
@@ -314,13 +361,111 @@ async def poll(services: Services) -> ConnectState:
             await _save(services, state)
             return state
 
-        state.status, state.message = "provisioning", ""
-        await _save(services, state)
         async with services.db.session() as s:
             await settings_store.save_secrets(s, ConnectState.key, {}, services.secrets)
-        task = asyncio.create_task(_provision(services, token))
-        _tasks.add(task)
-        task.add_done_callback(_tasks.discard)
+        if state.mode == "wizard":
+            global _session
+            limit = min(now + SESSION_LIMIT, token.expires_at - TOKEN_MARGIN)
+            _session = _Session(token=token.access_token, expires_at=limit)
+            state.status, state.message = "signed_in", ""
+            state.session_expires_at = limit
+            await _save(services, state)
+            async with services.db.session() as s:
+                await audit(
+                    s,
+                    state.started_by,
+                    "setup.tenant.signed_in",
+                    details={"until": limit.isoformat()},
+                )
+            return state
+        _start_provisioning(services, state, token.access_token)
+        await _save(services, state)
+        return state
+
+
+def _start_provisioning(services: Services, state: ConnectState, token: str) -> None:
+    """Switch to provisioning and run it in the background with ``token``."""
+    state.status, state.message = "provisioning", ""
+    state.session_expires_at = None
+    state.steps = [Step(key=k, label=v) for k, v in STEP_LABELS.items()]
+    task = asyncio.create_task(_provision(services, token))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
+async def _check_session(services: Services, state: ConnectState) -> ConnectState:
+    """End a wizard session whose time is up, or whose token this process lost."""
+    if state.status != "signed_in":
+        return state
+    if _session is not None and datetime.now(UTC) < _session.expires_at:
+        return state
+    _drop_session()
+    state = ConnectState(mode="wizard", message=SESSION_ENDED)
+    await _save(services, state)
+    return state
+
+
+async def session_state(services: Services) -> ConnectState:
+    """Return the state, ending the wizard session first if its time is up.
+
+    Args:
+        services: Process services.
+
+    Returns:
+        The state.
+    """
+    async with _lock:
+        return await _check_session(services, await load_state(services))
+
+
+async def session_token(services: Services) -> str:
+    """Return the wizard's delegated token, while its session lasts.
+
+    Args:
+        services: Process services.
+
+    Returns:
+        The access token. Use it for one request or a few; never keep it.
+
+    Raises:
+        SessionEndedError: If there is no session (any more).
+    """
+    async with _lock:
+        state = await _check_session(services, await load_state(services))
+        if state.status != "signed_in" or _session is None:
+            raise SessionEndedError(state.message or SESSION_ENDED)
+        return _session.token
+
+
+async def apply(services: Services) -> ConnectState:
+    """Create everything in the tenant with the wizard's sign-in, then drop it.
+
+    Args:
+        services: Process services.
+
+    Returns:
+        The state (``provisioning``).
+
+    Raises:
+        SessionEndedError: If the session is over, or has too little time
+            left to finish safely.
+    """
+    async with _lock:
+        state = await _check_session(services, await load_state(services))
+        if state.status != "signed_in" or _session is None:
+            raise SessionEndedError(state.message or SESSION_ENDED)
+        if _session.expires_at - datetime.now(UTC) < APPLY_MIN_LEFT:
+            _drop_session()
+            state = ConnectState(mode="wizard", message=SESSION_ENDED)
+            await _save(services, state)
+            raise SessionEndedError(
+                "Too little time is left to create everything safely. Sign in again; your"
+                " choices are kept."
+            )
+        token = _session.token
+        _drop_session()
+        _start_provisioning(services, state, token)
+        await _save(services, state)
         return state
 
 
@@ -331,7 +476,10 @@ INTERRUPTED = (
 
 
 async def recover_interrupted(services: Services) -> bool:
-    """At startup: end a provisioning the previous server process was running.
+    """At startup: end what the previous server process was doing.
+
+    A wizard sign-in session lived in that process's memory, so it is over:
+    the wizard goes back to "sign in again", keeping the admin's choices.
 
     Provisioning runs inside the API process; after a restart nothing is
     working on it any more, and the wizard would wait forever.
@@ -344,6 +492,9 @@ async def recover_interrupted(services: Services) -> bool:
     """
     async with _lock:
         state = await load_state(services)
+        if state.status == "signed_in" and _session is None:
+            await _save(services, ConnectState(mode="wizard", message=SESSION_RESTARTED))
+            return True
         if state.status != "provisioning" or _tasks:
             return False
         state.status, state.message = "failed", INTERRUPTED
