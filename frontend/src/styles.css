@@ -166,6 +166,15 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
 .notice.warn { background: var(--warn-bg); border-color: color-mix(in oklab, var(--warn) 45%, var(--border)); white-space: normal; }
 .notice ul { margin: 0.4rem 0 0; padding-inline-start: 1.25rem; }
 .grid-2 { display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+/* Fields side by side share rows (label, hint, box, error), so the boxes line
+   up whatever the length of each hint. */
+.grid-2 { row-gap: 0; margin-block-end: -1rem; }
+.grid-2 > * { grid-row: span 4; margin-block-end: 1rem; }
+.grid-2 > .field { grid-template-rows: subgrid; row-gap: 0; }
+.grid-2 > .field > :is(label, .label) { grid-row: 1; margin-block-end: 0.25rem; }
+.grid-2 > .field > .hint { grid-row: 2; margin-block-end: 0.25rem; }
+.grid-2 > .field > :is(input, select, textarea) { grid-row: 3; align-self: start; }
+.grid-2 > .field > .error-msg { grid-row: 4; margin-block-start: 0.25rem; }
 .color-row, .copy-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .color-row input[type="color"] { width: 3rem; height: 2.5rem; padding: 0; border: 1px solid var(--input-border); border-radius: 6px; background: none; }
 .swatch { padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
@@ -280,7 +289,9 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
   grid-template-columns: minmax(0, 1fr); /* never wider than the screen, whatever is inside */
 }
 /* Full width for tables and panels; keep running text at a readable measure. */
-.content p, .content .hint, .page-head > .muted { max-width: 80ch; }
+/* Running text in cards keeps a readable measure; page intros and hints use
+   the width they have, wrapping only when the window is narrow. */
+.content :is(.card, .stack-sm) > p:not(.notice, .form-error, .card) { max-width: 110ch; }
 .content td p, .content th p, .content .mail-body p { max-width: none; }
 .content:focus { outline: none; }
 .page-head { display: grid; gap: 0.35rem; margin-block-end: 0.25rem; }
@@ -310,6 +321,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
   grid-template-columns: minmax(0, 1fr);
 }
 .card > *, .field { min-width: 0; }
+/* A paragraph styled as a card: text and links flow as one line. */
+p.card { display: block; }
 input[type="file"] { max-width: 100%; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
 /* A neutral label is a small grey tag; a status is coloured text after a dot. */

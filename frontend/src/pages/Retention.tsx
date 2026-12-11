@@ -560,8 +560,12 @@ function Records() {
           />
           <div className="field">
             <label htmlFor="run-hour">{t("retention.runHour", "Run retention daily at")}</label>
+            <span className="hint" id="run-hour-hint">
+              {t("retention.runHour.hint", "Server time. If a backup is writing, retention waits and tries again every 30 minutes.")}
+            </span>
             <select
               id="run-hour"
+              aria-describedby="run-hour-hint"
               value={cfg.run_hour}
               onChange={(e) =>
                 setCfg({ ...cfg, run_hour: Number(e.target.value) })
@@ -573,9 +577,6 @@ function Records() {
                 </option>
               ))}
             </select>
-            <span className="hint">
-              {t("retention.runHour.hint", "Server time. If a backup is writing, retention waits and tries again every 30 minutes.")}
-            </span>
           </div>
         </div>
         <FormError message={error} />
