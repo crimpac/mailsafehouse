@@ -81,6 +81,8 @@ async def test_a_run_keeps_its_own_log(db: Database, tmp_path: Path) -> None:
         text = r.text
         assert text.startswith(f"# Mail Safehouse, run {run_id} (backup)")
         assert "INFO     job.finished" in text
+        assert "\n# Tenant " in text and " repository local (" in text
+        assert "INFO     job.started" in text and "INFO     backup.object_finished" in text
         assert "WARNING  graph.retry  logger=mailsafehouse.graph.client status=429" in text
         assert (await c.get("/api/v1/runs/999999/log")).status_code == 404
 

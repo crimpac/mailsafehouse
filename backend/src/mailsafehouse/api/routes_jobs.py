@@ -373,6 +373,13 @@ async def download_run_log(run_id: int, services: ServicesDep, _: ViewerDep) -> 
             f"# Mail Safehouse, run {run.id} ({run.kind.value}), requested by"
             f" {run.requested_by}, started {started.isoformat()}, {run.status.value}\n"
         )
+        if ctx := (run.stats or {}).get("context"):
+            repo = ctx.get("repository") or {}
+            head += (
+                f"# Tenant {ctx.get('tenant_id', '')} ({ctx.get('tenant_domain', '')}),"
+                f" repository {repo.get('name', '')} ({repo.get('repo_id', '')}),"
+                f" Mail Safehouse {ctx.get('version', '')}\n"
+            )
 
     async def lines() -> AsyncIterator[bytes]:
         """Yield the log in batches, never all of it at once."""

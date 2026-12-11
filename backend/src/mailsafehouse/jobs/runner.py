@@ -15,10 +15,11 @@ from typing import Any
 from croniter import croniter
 from sqlalchemy import select
 
+from mailsafehouse import __version__
 from mailsafehouse.core import runlog
 from mailsafehouse.core.catalog import Catalog, VersionStats
 from mailsafehouse.core.concurrency import all_or_cancel
-from mailsafehouse.core.engine import BackupEngine, ObjectResult
+from mailsafehouse.core.engine import BackupEngine, ObjectResult, account
 from mailsafehouse.core.events import JOB_FAILED, JOB_STOPPED, JOB_SUCCEEDED, JOB_WARNING, emit
 from mailsafehouse.core.logging import get_logger
 from mailsafehouse.core.services import Services
@@ -69,6 +70,11 @@ def selected(
         for r in rows
         if (include == "all" or r.external_id in include) and r.external_id not in exclude
     ]
+
+
+def iso(at: datetime | None) -> str | None:
+    """A time as ISO 8601 text, for JSON."""
+    return at.isoformat() if at else None
 
 
 def is_due(schedule: str, at: datetime) -> bool:
@@ -162,10 +168,32 @@ class JobRunner:
         per_object: list[dict[str, Any]] = []
         error: str | None = None
         job_name = f"job {job_id}"
+        # Where and from what this run backed up, kept with the run for good
+        # (its log is deleted after a while).
+        context: dict[str, Any] = {"version": __version__}
         locks = contextlib.AsyncExitStack()
         try:
             job, tenant, app, repo_row, enabled = await self._load(job_id)
             job_name = job.name
+            context |= {
+                "tenant_id": tenant.tenant_id,
+                "tenant_domain": tenant.default_domain,
+                "app_id": app.client_id,
+                "repository": {
+                    "id": repo_row.id,
+                    "name": repo_row.name,
+                    "repo_id": repo_row.repo_id,
+                },
+                "modules": list(job.modules),
+            }
+            bound.info(
+                "job.started",
+                job=job.name,
+                requested_by=requested_by,
+                schedule=job.schedule,
+                **{k: v for k, v in context.items() if k != "modules"},
+                modules=",".join(job.modules),
+            )
             self.check_permissions(job, app, enabled)
             # Shared: other backups may write too, but retention may not
             # reclaim space meanwhile. Opened after locking, so the index is
@@ -213,7 +241,15 @@ class JobRunner:
                             entry: dict[str, Any] = {
                                 "module": module_id,
                                 "object": row.display_name,
+                                "object_id": row.external_id,
+                                "account": account(row),
                                 "error": res.error,
+                                "outcome": res.outcome,
+                                "mode": res.mode,
+                                "started_at": iso(res.started_at),
+                                "finished_at": iso(res.finished_at),
+                                "held_items": res.held_items,
+                                "held_bytes": res.held_bytes,
                             } | res.stats.as_dict()
                             if res.extras_missing and not res.error:
                                 entry["copies_missing"] = res.extras_missing
@@ -253,11 +289,18 @@ class JobRunner:
             run_row.status = status
             run_row.finished_at = datetime.now(UTC)
             run_row.error = error
-            run_row.stats = {"totals": total.as_dict(), "objects": per_object}
+            run_row.stats = {"totals": total.as_dict(), "objects": per_object, "context": context}
             await self._emit_result(
                 s, job_id, job_name, run_id, status, error, failures + warnings, total
             )
-        bound.info("job.finished", status=status.value, **total.as_dict())
+        bound.info(
+            "job.finished",
+            status=status.value,
+            objects=len(per_object),
+            objects_failed=len(failures),
+            error=error,
+            **total.as_dict(),
+        )
         return run_id
 
     async def _run_module(

@@ -132,6 +132,14 @@ async def test_run_backup_job_end_to_end(db: Database, tmp_path: Path) -> None:
     async with db.session() as s:
         r2 = await s.get(JobRun, run2)
         assert r2 is not None and r2.stats["totals"]["new"] == 3
+        # Kept with the run for good, for whoever asks later what was backed up.
+        (obj,) = r2.stats["objects"]
+        assert obj["object_id"] == "id-0" and obj["outcome"] == "complete"
+        assert obj["mode"] == "incremental" and obj["held_items"] == 6
+        assert obj["started_at"] <= obj["finished_at"]
+        ctx = r2.stats["context"]
+        assert ctx["repository"]["name"] == "local" and ctx["modules"] == ["fake"]
+        assert ctx["tenant_id"] and ctx["version"]
 
 
 @pytest.mark.postgres

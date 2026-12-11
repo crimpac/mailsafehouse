@@ -100,6 +100,30 @@ async def test_new_unchanged_changed_deleted(db: Database, tmp_path: Path) -> No
     assert data == b"v2"
 
 
+async def test_result_says_what_the_backup_holds(db: Database, tmp_path: Path) -> None:
+    """A run with no changes still records what is held, and logs it."""
+    from structlog.testing import capture_logs
+
+    engine, row = await setup(db, tmp_path)
+    mod = ScriptedModule()
+    mod.script = [
+        ItemVersion("a", "thing", "A", content=b"12345"),
+        ItemVersion("b", "thing", "B", content=b"123"),
+        Checkpoint(SyncState({"n": 1})),
+    ]
+    r1 = await engine.backup_object(mod, ctx(), row)
+    assert (r1.mode, r1.outcome, r1.held_items, r1.held_bytes) == ("first", "complete", 2, 8)
+
+    mod.script = [Checkpoint(SyncState({"n": 2}))]  # a delta with nothing new
+    with capture_logs() as logs:
+        r2 = await engine.backup_object(mod, ctx(), row)
+    assert (r2.mode, r2.stats.new, r2.held_items) == ("incremental", 0, 2)
+    assert r2.started_at is not None and r2.finished_at is not None
+    done = next(e for e in logs if e["event"] == "backup.object_finished")
+    assert (done["object_id"], done["held_items"], done["outcome"]) == ("b1", 2, "complete")
+    assert any(e["event"] == "backup.object_started" for e in logs)
+
+
 async def test_failure_keeps_work_up_to_checkpoint(db: Database, tmp_path: Path) -> None:
     engine, row = await setup(db, tmp_path)
     mod = ScriptedModule()

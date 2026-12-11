@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Select, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from mailsafehouse.core.catalog import Catalog, VersionStats, refresh_summary
 from mailsafehouse.core.generation import bump
@@ -42,6 +43,16 @@ EXTRAS_BATCH = 200
 log = get_logger(__name__)
 
 
+def account(row: ProtectedObjectRow) -> str | None:
+    """The object's mail address or sign-in name, if it has one.
+
+    Display names change and can repeat; with the object ID this names the
+    mailbox or drive for good.
+    """
+    meta = row.meta or {}
+    return meta.get("mail") or meta.get("upn") or None
+
+
 @dataclass(slots=True)
 class ObjectResult:
     """Outcome of backing up one protected object.
@@ -60,6 +71,13 @@ class ObjectResult:
         extras_missing: Current items still without an extra copy after
             this run (e.g. messages that cannot be restored yet).
         extras_error: Why the last extras pass stopped, if it failed.
+        mode: ``first`` (nothing stored for the object before) or
+            ``incremental``.
+        started_at: When the object's backup started.
+        finished_at: When it finished.
+        held_items: Items the repository holds for the object after this
+            run (current, not deleted), whether or not this run changed them.
+        held_bytes: Their size.
     """
 
     object_fk: int
@@ -71,6 +89,16 @@ class ObjectResult:
     extras: int = 0
     extras_missing: int = 0
     extras_error: str | None = None
+    mode: str = "incremental"
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    held_items: int = 0
+    held_bytes: int = 0
+
+    @property
+    def outcome(self) -> str:
+        """``complete``, or ``incomplete`` when it stopped part-way."""
+        return "incomplete" if self.error else "complete"
 
 
 class BackupEngine:
@@ -113,7 +141,8 @@ class BackupEngine:
         Returns:
             The outcome.
         """
-        result = ObjectResult(row.id)
+        started = datetime.now(UTC)
+        result = ObjectResult(row.id, started_at=started)
         obj = ProtectedObject(row.kind, row.external_id, row.display_name, dict(row.meta))
 
         async def current_items(field: str, value: str) -> dict[str, dict[str, Any]]:
@@ -129,6 +158,16 @@ class BackupEngine:
         # No change alerts on a first backup, nor on the first run of a new
         # module version: a new storage format is not a change in the tenant.
         result.track_changes = bool(state.data) and saved_by == module.version
+        result.mode = "incremental" if state.data else "first"
+        log.info(
+            "backup.object_started",
+            module=module.id,
+            object=row.display_name,
+            object_id=row.external_id,
+            account=account(row),
+            mode=result.mode,
+            repository_id=self.repository_fk,
+        )
 
         pending: list[tuple[ItemVersion | GroupChange, ContentRef | None]] = []
         try:
@@ -184,7 +223,50 @@ class BackupEngine:
                     )
         async with self.db.session() as s:
             await refresh_summary(s, row.id)
+            result.held_items, result.held_bytes = await self.held(s, row.id)
+        result.finished_at = datetime.now(UTC)
+        log.info(
+            "backup.object_finished",
+            module=module.id,
+            object=row.display_name,
+            object_id=row.external_id,
+            account=account(row),
+            outcome=result.outcome,
+            mode=result.mode,
+            seconds=round((result.finished_at - started).total_seconds(), 1),
+            checkpoints=result.checkpoints,
+            held_items=result.held_items,
+            held_bytes=result.held_bytes,
+            restore_copies_missing=result.extras_missing,
+            error=result.error,
+            **result.stats.as_dict(),
+        )
         return result
+
+    async def held(self, s: AsyncSession, object_fk: int) -> tuple[int, int]:
+        """What this repository holds for an object now.
+
+        Args:
+            s: Open session.
+            object_fk: Protected object row ID.
+
+        Returns:
+            ``(items, bytes)``: current, not deleted, versions in this
+            repository.
+        """
+        n, size = (
+            await s.execute(
+                select(func.count(), func.coalesce(func.sum(ItemVersionRow.size), 0))
+                .join(Item, Item.id == ItemVersionRow.item_fk)
+                .where(
+                    Item.protected_object_fk == object_fk,
+                    ItemVersionRow.repository_fk == self.repository_fk,
+                    ItemVersionRow.valid_to.is_(None),
+                    ItemVersionRow.deleted.is_(False),
+                )
+            )
+        ).one()
+        return int(n), int(size)
 
     def _missing(self, object_fk: int, name: str) -> Select[str, int, int, str | None]:
         """Current items of an object without the extra copy ``name``.
