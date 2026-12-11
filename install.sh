@@ -10,7 +10,7 @@
 #
 #   --dir DIR        Where to install (default /opt/mailsafehouse)
 #   --port PORT      HTTPS port for the web UI (default 8443)
-#   --hostname NAME  Name people use to reach the server (default: this host's FQDN)
+#   --hostname NAME  Name people use to reach the server (default: this host's DNS name, else its IP)
 #   --ref REF        Branch or tag to install (default main)
 #   --yes            Do not ask; accept the plan as shown (for automation)
 #   --dry-run        Check this server and show the plan, change nothing
@@ -359,17 +359,33 @@ check_host() {
     ok "Host name $HOST"
 }
 
-# This server's DNS name if it resolves to a real address, else its IP
-# address (Ubuntu maps its own name to 127.0.1.1, which nobody else can use).
+# This server's DNS name, else its IP address. In order:
+# - its own full name, if that resolves to a real address (Ubuntu maps its
+#   own name to 127.0.1.1, which nobody else can use);
+# - the reverse DNS (PTR) name of its address, if that name resolves back to
+#   the same address, or only to loopback (Ubuntu's /etc/hosts entry for its
+#   own name hides what DNS says);
+# - the address itself.
 default_host() {
-    local fqdn ip
+    local fqdn ip ptr addrs
     fqdn="$(hostname -f 2>/dev/null || hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
     ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')"
     if [[ "$fqdn" == *.* ]] && getent ahostsv4 "$fqdn" 2>/dev/null | awk '{print $1}' | grep -qv '^127\.'; then
         echo "$fqdn"
-    else
-        echo "${ip:-$fqdn}"
+        return
     fi
+    if [ -n "$ip" ]; then
+        ptr="$(getent hosts "$ip" 2>/dev/null | awk '{print $2; exit}')"
+        ptr="${ptr%.}"
+        if [[ "$ptr" == *.* ]]; then
+            addrs="$(getent ahostsv4 "$ptr" 2>/dev/null | awk '{print $1}' | sort -u)"
+            if grep -qxF "$ip" <<<"$addrs" || { [ -n "$addrs" ] && ! grep -qv '^127\.' <<<"$addrs"; }; then
+                echo "$ptr"
+                return
+            fi
+        fi
+    fi
+    echo "${ip:-$fqdn}"
 }
 
 check_resources() {
