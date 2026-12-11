@@ -24,6 +24,23 @@ const HEADINGS = [
  * First run: create the first break-glass admin with the setup token from
  * the server log, then enrol an authenticator.
  */
+/** The Credential Management API's password credential (Chrome, Edge). */
+declare const PasswordCredential:
+  | (new (data: { id: string; password: string; name?: string }) => Credential)
+  | undefined;
+
+/**
+ * Ask the browser's own password manager to save the new account. The form is
+ * replaced by the next step without a page load, which password managers do
+ * not always notice; where the browser offers this API, it shows its usual
+ * "save password" prompt. Elsewhere nothing happens.
+ */
+function offerToSave(username: string, password: string, displayName: string): void {
+  if (typeof PasswordCredential === "undefined" || !navigator.credentials) return;
+  const credential = new PasswordCredential({ id: username, password, name: displayName || username });
+  navigator.credentials.store(credential).catch(() => undefined);
+}
+
 export function SetupPage({ onComplete }: { onComplete: () => void }) {
   const { branding, setSession } = useApp();
   const [session, setNewSession] = useState<SessionInfo | null>(null);
@@ -57,6 +74,7 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
         password,
         display_name: displayName,
       });
+      offerToSave(username, password, displayName);
       setEnrolment(enrol);
       setStep(1);
     } catch (err) {
@@ -104,6 +122,7 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
               hint={tx("setup.token.hint", "Printed in the server log: <code>docker compose logs api | grep setup_token</code>", {
                 code: (c) => <code>{c}</code>,
               })}
+              name="setup-token"
               autoComplete="off"
               spellCheck={false}
               required
@@ -111,8 +130,16 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
               onChange={(e) => setToken(e.target.value)}
             />
             <Field
+              label={t("common.displayName", "Display name")}
+              name="name"
+              autoComplete="name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+            <Field
               label={t("common.username", "Username")}
               hint={t("setup.username.hint", "3–64 characters: letters, digits, dot, dash, underscore.")}
+              name="username"
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
@@ -126,15 +153,10 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
               onChange={(e) => setUsername(e.target.value)}
             />
             <Field
-              label={t("common.displayName", "Display name")}
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-            <Field
               label={t("common.password", "Password")}
               hint={t("setup.password.hint", "At least 14 characters. A passphrase of several words works well.")}
               type="password"
+              name="new-password"
               autoComplete="new-password"
               required
               minLength={14}
@@ -150,6 +172,7 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
               ref={confirmRef}
               label={t("setup.confirm", "Confirm password")}
               type="password"
+              name="confirm-password"
               autoComplete="new-password"
               required
               error={t("setup.confirm.error", "The passwords do not match.")}

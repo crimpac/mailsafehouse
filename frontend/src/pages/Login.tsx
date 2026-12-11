@@ -50,6 +50,7 @@ function LocalSignIn() {
     <form className="stack-sm" onSubmit={submit} aria-label={t("login.breakGlassForm", "Break-glass sign-in")}>
       <Field
         label={t("common.username", "Username")}
+        name="username"
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"
@@ -61,6 +62,7 @@ function LocalSignIn() {
       <Field
         label={t("common.password", "Password")}
         type="password"
+        name="password"
         autoComplete="current-password"
         required
         value={password}
