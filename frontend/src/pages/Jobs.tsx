@@ -45,8 +45,8 @@ const when = new Intl.DateTimeFormat(locale(), {
 const fmt = (iso: string | null) => (iso ? when.format(new Date(iso)) : "—");
 
 const STATUS: Record<RunStatus, [string, string]> = {
-  queued: [t("run.status.queued", "Queued"), ""],
-  running: [t("run.status.running", "Running"), ""],
+  queued: [t("run.status.queued", "Queued"), "info"],
+  running: [t("run.status.running", "Running"), "info"],
   success: [t("run.status.success", "Succeeded"), "ok"],
   warning: [t("run.status.warning", "Warnings"), "warn"],
   failed: [t("run.status.failed", "Failed"), "danger"],

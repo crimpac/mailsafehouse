@@ -633,6 +633,8 @@
   "severity.error": "Error",
   "severity.info": "Info",
   "severity.warning": "Warning",
+  "shell.account": "Account: {name}",
+  "shell.accountTitle": "Account",
   "shell.breakGlass": "<strong>Break-glass session.</strong> Use it only for the emergency at hand; it ends after 30 minutes idle and every action is audited.",
   "shell.language": "Language",
   "shell.languageBeta": "{name} (beta)",

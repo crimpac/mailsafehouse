@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Icon, type IconName } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { TasksIndicator } from "../components/Tasks";
 import { api, setCsrfToken } from "../lib/api";
@@ -10,6 +11,7 @@ import { BETA_LANGUAGES, LANGUAGES, PSEUDO, setStoredLanguage, storedLanguage, t
 interface NavItem {
   to: string;
   label: string;
+  icon: IconName;
   admin?: boolean;
 }
 
@@ -18,26 +20,26 @@ interface NavItem {
 const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     items: [
-      { to: "/", label: t("nav.overview", "Overview") },
-      { to: "/browse", label: t("nav.browse", "Browse backups") },
-      { to: "/jobs", label: t("nav.jobs", "Jobs") },
-      { to: "/modules", label: t("nav.modules", "Modules") },
-      { to: "/alerts", label: t("nav.alerts", "Alerts") },
+      { to: "/", label: t("nav.overview", "Overview"), icon: "overview" },
+      { to: "/browse", label: t("nav.browse", "Browse backups"), icon: "browse" },
+      { to: "/jobs", label: t("nav.jobs", "Jobs"), icon: "jobs" },
+      { to: "/modules", label: t("nav.modules", "Modules"), icon: "modules" },
+      { to: "/alerts", label: t("nav.alerts", "Alerts"), icon: "alerts" },
     ],
   },
   {
     heading: t("nav.administration", "Administration"),
     items: [
-      { to: "/setup/tenant", label: t("nav.tenant", "Microsoft 365 tenant"), admin: true },
-      { to: "/settings/storage", label: t("nav.storage", "Backup storage"), admin: true },
-      { to: "/settings/retention", label: t("nav.retention", "Retention"), admin: true },
-      { to: "/settings/notifications", label: t("nav.notifications", "Notifications"), admin: true },
-      { to: "/users", label: t("nav.users", "Users"), admin: true },
-      { to: "/settings/sign-in", label: t("nav.signIn", "Sign-in"), admin: true },
-      { to: "/settings/branding", label: t("nav.branding", "Branding"), admin: true },
+      { to: "/setup/tenant", label: t("nav.tenant", "Microsoft 365 tenant"), icon: "tenant", admin: true },
+      { to: "/settings/storage", label: t("nav.storage", "Backup storage"), icon: "storage", admin: true },
+      { to: "/settings/retention", label: t("nav.retention", "Retention"), icon: "retention", admin: true },
+      { to: "/settings/notifications", label: t("nav.notifications", "Notifications"), icon: "notifications", admin: true },
+      { to: "/users", label: t("nav.users", "Users"), icon: "users", admin: true },
+      { to: "/settings/sign-in", label: t("nav.signIn", "Sign-in"), icon: "signIn", admin: true },
+      { to: "/settings/branding", label: t("nav.branding", "Branding"), icon: "branding", admin: true },
     ],
   },
-  { items: [{ to: "/about", label: t("nav.about", "About") }] },
+  { items: [{ to: "/about", label: t("nav.about", "About"), icon: "about" }] },
 ];
 
 function ThemeSelect() {
@@ -86,6 +88,76 @@ export function LanguageSelect() {
   );
 }
 
+/** Up to two initials of a name, for the account button. */
+function initials(name: string): string {
+  const words = name.replace(/@.*$/, "").split(/[\s._-]+/).filter(Boolean);
+  const first = words[0] ?? "?";
+  const last = words.length > 1 ? (words[words.length - 1] ?? "") : "";
+  return (last ? first.slice(0, 1) + last.slice(0, 1) : first.slice(0, 2)).toUpperCase();
+}
+
+/** Wide screens: who is signed in, language, theme and Sign out, behind one button. */
+function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+  const { session } = useApp();
+  const panelId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Place the panel under the button, right-aligned, never off screen.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const onToggle = (e: Event) => {
+      if ((e as ToggleEvent).newState !== "open") return;
+      const b = buttonRef.current?.getBoundingClientRect();
+      if (!b) return;
+      const vw = document.documentElement.clientWidth;
+      panel.style.top = `${b.bottom + 6}px`;
+      panel.style.right = `${Math.max(8, vw - b.right)}px`;
+    };
+    panel.addEventListener("toggle", onToggle);
+    return () => panel.removeEventListener("toggle", onToggle);
+  }, []);
+  if (!session) return null;
+  const name = session.display_name || session.username;
+  return (
+    <div className="wide-only">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="account-button"
+        aria-label={t("shell.account", "Account: {name}", { name })}
+        {...({ popovertarget: panelId } as object)}
+      >
+        <span className="avatar" aria-hidden="true">
+          {initials(name)}
+        </span>
+        <span className="account-name">{name}</span>
+        <Icon name="chevronDown" size={16} />
+      </button>
+      <div
+        ref={panelRef}
+        id={panelId}
+        className="account-panel"
+        role="dialog"
+        aria-label={t("shell.accountTitle", "Account")}
+        {...({ popover: "auto" } as object)}
+      >
+        <div className="account-who">
+          <strong>{name}</strong>
+          {session.display_name && <span className="muted">{session.username}</span>}
+          <span className="badge">{ROLE_LABELS[session.role]}</span>
+        </div>
+        <LanguageSelect />
+        <ThemeSelect />
+        <button type="button" className="button secondary small" onClick={onSignOut}>
+          <Icon name="signOut" size={16} />
+          {t("shell.signOut", "Sign out")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Signed-in layout: header, navigation and the break-glass banner. */
 export function Shell({ children }: { children: ReactNode }) {
   const { branding, session, setSession } = useApp();
@@ -123,20 +195,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <Logo branding={branding} />
         </Link>
         <div className="topbar-user">
-          <div className="account wide-only">
-            <LanguageSelect />
-            <ThemeSelect />
-          </div>
           <TasksIndicator />
-          <div className="account wide-only">
-            <span className="who">
-              <span>{session.display_name || session.username}</span>
-              <span className="badge">{ROLE_LABELS[session.role]}</span>
-            </span>
-            <button type="button" className="button secondary small" onClick={signOut}>
-              {t("shell.signOut", "Sign out")}
-            </button>
-          </div>
+          <AccountMenu onSignOut={signOut} />
           <button
             id="menu-button"
             type="button"
@@ -169,7 +229,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 {items.map((i) => (
                   <li key={i.to}>
                     <Link to={i.to} aria-current={path === i.to ? "page" : undefined}>
-                      {i.label}
+                      <Icon name={i.icon} />
+                      <span>{i.label}</span>
                     </Link>
                   </li>
                 ))}

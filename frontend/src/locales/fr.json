@@ -633,6 +633,8 @@
   "severity.error": "Erreur",
   "severity.info": "Information",
   "severity.warning": "Avertissement",
+  "shell.account": "Compte : {name}",
+  "shell.accountTitle": "Compte",
   "shell.breakGlass": "<strong>Session d’accès d’urgence.</strong> Utilisez-la uniquement pour l’urgence en cours ; elle se ferme après 30 minutes d’inactivité et chaque action est auditée.",
   "shell.language": "Langue",
   "shell.languageBeta": "{name} (bêta)",

@@ -8,6 +8,7 @@
  * otherwise, and not at all while the tab is hidden.
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Icon } from "./Icon";
 import { locale, t } from "../i18n";
 import { type JobRun, api } from "../lib/api";
 import { Link } from "../lib/router";
@@ -64,20 +65,6 @@ function statusText(r: JobRun): string {
   }
 }
 
-function BellIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"
-      />
-    </svg>
-  );
-}
 
 function ActiveTask({ run }: { run: JobRun }) {
   const p = run.progress;
@@ -182,7 +169,7 @@ export function TasksIndicator() {
         title={label}
         {...({ popovertarget: panelId } as object)}
       >
-        <BellIcon />
+        <Icon name="bell" size={19} />
         {busy && (
           <span className="tasks-count" aria-hidden="true">
             {active.length}
