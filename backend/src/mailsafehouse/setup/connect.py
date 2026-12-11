@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -437,11 +438,16 @@ async def session_token(services: Services) -> str:
         return _session.token
 
 
-async def apply(services: Services) -> ConnectState:
+async def apply(
+    services: Services, before: Callable[[], Awaitable[None]] | None = None
+) -> ConnectState:
     """Create everything in the tenant with the wizard's sign-in, then drop it.
 
     Args:
         services: Process services.
+        before: Run once the session is known to have time enough, before
+            anything is created: for local changes that should happen only
+            if Apply goes ahead.
 
     Returns:
         The state (``provisioning``).
@@ -462,6 +468,8 @@ async def apply(services: Services) -> ConnectState:
                 "Too little time is left to create everything safely. Sign in again; your"
                 " choices are kept."
             )
+        if before is not None:
+            await before()
         token = _session.token
         _drop_session()
         _start_provisioning(services, state, token)

@@ -45,7 +45,7 @@ export function OverviewPage() {
     {
       done: !!info?.tenant_connected,
       label: t("overview.check.tenant", "Connect your Microsoft 365 tenant"),
-      to: "/setup/tenant",
+      to: "/setup/wizard",
       detail: t("overview.check.tenant.detail", "One admin sign-in; the app registrations are created for you."),
     },
     {

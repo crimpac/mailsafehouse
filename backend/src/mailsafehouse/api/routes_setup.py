@@ -24,7 +24,7 @@ from mailsafehouse.core.audit import audit
 from mailsafehouse.db.models import AppPurpose, Tenant
 from mailsafehouse.setup import connect, wizard
 from mailsafehouse.setup.devicecode import SETUP_SCOPES, DeviceCodeError
-from mailsafehouse.setup.provision import DISPLAY_NAMES
+from mailsafehouse.setup.provision import DISPLAY_NAMES, AppPlan
 
 router = APIRouter(prefix="/api/v1/setup", tags=["setup"])
 
@@ -95,15 +95,7 @@ async def _view(services: ServicesDep, state: connect.ConnectState) -> TenantSet
         )
         if tenant
         else None,
-        plan=[
-            PlannedApp(
-                purpose=p.purpose,
-                display_name=DISPLAY_NAMES[p.purpose],
-                permissions=sorted(p.app_permissions),
-                delegated_scopes=list(p.delegated_scopes),
-            )
-            for p in plans
-        ],
+        plan=_planned(plans),
         admin_scopes=[s.rsplit("/", 1)[-1] for s in SETUP_SCOPES],
         public_client_id=options.public_client_id,
     )
@@ -151,6 +143,8 @@ class WizardOut(BaseModel):
 
     state: connect.ConnectState
     choices: wizard.WizardChoices
+    plan: list[PlannedApp] = Field(description="What Apply will create, for the chosen modules")
+    admin_scopes: list[str]
     server_time: datetime = Field(description="For the countdown: compare with session_expires_at")
 
 
@@ -172,9 +166,27 @@ def _session_ended(exc: connect.SessionEndedError) -> HTTPException:
     return HTTPException(status.HTTP_409_CONFLICT, str(exc))
 
 
+def _planned(plans: list[AppPlan]) -> list[PlannedApp]:
+    return [
+        PlannedApp(
+            purpose=p.purpose,
+            display_name=DISPLAY_NAMES[p.purpose],
+            permissions=sorted(p.app_permissions),
+            delegated_scopes=list(p.delegated_scopes),
+        )
+        for p in plans
+    ]
+
+
 async def _wizard_view(services: ServicesDep, state: connect.ConnectState) -> WizardOut:
+    choices = await wizard.load(services)
+    configs = await wizard.chosen_configs(services, choices)
     return WizardOut(
-        state=state, choices=await wizard.load(services), server_time=datetime.now(UTC)
+        state=state,
+        choices=choices,
+        plan=_planned(connect.plans(services, configs, services.settings.base_url)),
+        admin_scopes=[s.rsplit("/", 1)[-1] for s in SETUP_SCOPES],
+        server_time=datetime.now(UTC),
     )
 
 
@@ -221,7 +233,7 @@ async def wizard_people(
 @router.put("/wizard/choices", response_model=WizardOut)
 async def wizard_choices(body: ChoicesIn, services: ServicesDep, _: AdminDep) -> WizardOut:
     """Record the admin's choices. Nothing is created until Apply."""
-    unknown = sorted(set(body.modules or []) - set(services.registry))
+    unknown = sorted(set(body.modules or []) - set(services.registry.ids()))
     if unknown:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"unknown module(s): {', '.join(unknown)}"
@@ -237,9 +249,11 @@ async def wizard_choices(body: ChoicesIn, services: ServicesDep, _: AdminDep) ->
 
 @router.post("/wizard/apply", response_model=WizardOut)
 async def wizard_apply(request: Request, services: ServicesDep, principal: AdminDep) -> WizardOut:
-    """Create everything in the tenant, then end the sign-in session."""
+    """Switch on the chosen modules, create everything in the tenant, end the sign-in."""
     try:
-        state = await connect.apply(services)
+        state = await connect.apply(
+            services, before=lambda: wizard.enable_chosen_modules(services, principal.username)
+        )
     except connect.SessionEndedError as exc:
         raise _session_ended(exc) from exc
     async with services.db.session() as s:

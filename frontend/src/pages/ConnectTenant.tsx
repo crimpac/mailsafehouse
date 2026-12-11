@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "../components/Toasts";
-import { api, ApiError, permissionDrift, type SetupStep, type TenantSetup } from "../lib/api";
+import { api, ApiError, type ConnectState, permissionDrift, type SetupStep, type TenantSetup } from "../lib/api";
 import { Link } from "../lib/router";
 import { PageHeader } from "./Shell";
 import { list, locale, t, tx } from "../i18n";
@@ -23,7 +23,7 @@ const STEP_TEXT: Record<SetupStep["status"], string> = {
   skipped: t("tenant.step.skipped", "Skipped"),
 };
 
-function Steps({ steps }: { steps: SetupStep[] }) {
+export function Steps({ steps }: { steps: SetupStep[] }) {
   return (
     <ol className="progress-steps">
       {steps.map((s) => (
@@ -79,12 +79,54 @@ function Plan({ data }: { data: TenantSetup }) {
   );
 }
 
+/** The device code to enter at Microsoft's sign-in page, while waiting for it. */
+export function DeviceCodePanel({ state }: { state: ConnectState }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <ol className="instructions">
+        <li>
+          {tx("tenant.code.open", "Open <link>{url}</link> (on any device).", {
+            url: state.verification_uri.replace(/^https:\/\//, ""),
+            link: (c) => (
+              <a href={state.verification_uri} target="_blank" rel="noreferrer noopener">
+                {c}
+              </a>
+            ),
+          })}
+        </li>
+        <li>
+          {t("tenant.code.enter", "Enter this code:")}
+          <span className="copy-row user-code-row">
+            <code className="user-code">{state.user_code}</code>
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={async () => {
+                await navigator.clipboard.writeText(state.user_code);
+                setCopied(true);
+              }}
+            >
+              {copied ? t("common.copied", "Copied") : t("tenant.code.copy", "Copy code")}
+            </button>
+          </span>
+        </li>
+        <li>{t("tenant.code.accept", "Sign in and accept the requested permissions.")}</li>
+      </ol>
+      <p role="status" className="waiting">
+        <span className="spinner" aria-hidden="true" /> {t("tenant.code.waiting", "Waiting for you to sign in…")}
+        {state.expires_at &&
+          ` ${t("tenant.code.expires", "The code works until {time}.", { time: timeFmt.format(new Date(state.expires_at)) })}`}
+      </p>
+    </>
+  );
+}
+
 export function ConnectTenantPage() {
   const toast = useToast();
   const [data, setData] = useState<TenantSetup | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const status = data?.state.status;
 
   useEffect(() => {
@@ -110,7 +152,6 @@ export function ConnectTenantPage() {
   const start = useCallback(async () => {
     setBusy(true);
     setError(null);
-    setCopied(false);
     try {
       setData(await api.post<TenantSetup>("/setup/tenant/connect"));
     } catch (err) {
@@ -135,7 +176,15 @@ export function ConnectTenantPage() {
         )}
       </PageHeader>
 
-      {tenant && state.status !== "waiting" && state.status !== "provisioning" && (
+      {state.mode === "wizard" && (state.status === "waiting" || state.status === "signed_in") && (
+        <div className="notice" role="status">
+          {tx("tenant.wizardOpen", "The setup wizard is signed in and waiting for your choices. <link>Continue in the wizard</link>.", {
+            link: (c) => <Link to="/setup/wizard">{c}</Link>,
+          })}
+        </div>
+      )}
+
+      {tenant && state.status !== "waiting" && state.status !== "signed_in" && state.status !== "provisioning" && (
         <section className="card" aria-labelledby="tenant-heading">
           <div className="card-head">
             <h2 id="tenant-heading">
@@ -252,43 +301,10 @@ export function ConnectTenantPage() {
         </section>
       )}
 
-      {state.status === "waiting" && (
+      {state.status === "waiting" && state.mode !== "wizard" && (
         <section className="card stack-sm" aria-labelledby="code-heading">
           <h2 id="code-heading">{t("tenant.code.title", "Sign in as a tenant administrator")}</h2>
-          <ol className="instructions">
-            <li>
-              {tx("tenant.code.open", "Open <link>{url}</link> (on any device).", {
-                url: state.verification_uri.replace(/^https:\/\//, ""),
-                link: (c) => (
-                  <a href={state.verification_uri} target="_blank" rel="noreferrer noopener">
-                    {c}
-                  </a>
-                ),
-              })}
-            </li>
-            <li>
-              {t("tenant.code.enter", "Enter this code:")}
-              <span className="copy-row user-code-row">
-                <code className="user-code">{state.user_code}</code>
-                <button
-                  type="button"
-                  className="button secondary small"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(state.user_code);
-                    setCopied(true);
-                  }}
-                >
-                  {copied ? t("common.copied", "Copied") : t("tenant.code.copy", "Copy code")}
-                </button>
-              </span>
-            </li>
-            <li>{t("tenant.code.accept", "Sign in and accept the requested permissions.")}</li>
-          </ol>
-          <p role="status" className="waiting">
-            <span className="spinner" aria-hidden="true" /> {t("tenant.code.waiting", "Waiting for you to sign in…")}
-            {state.expires_at &&
-              ` ${t("tenant.code.expires", "The code works until {time}.", { time: timeFmt.format(new Date(state.expires_at)) })}`}
-          </p>
+          <DeviceCodePanel state={state} />
           <div className="actions">
             <button type="button" className="button secondary" onClick={cancel}>
               {t("common.cancel", "Cancel")}

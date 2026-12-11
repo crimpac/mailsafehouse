@@ -17,10 +17,13 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from mailsafehouse.core import settings_store
+from mailsafehouse.core.audit import audit
 from mailsafehouse.core.services import Services
-from mailsafehouse.db.models import AppPurpose, UserRole
+from mailsafehouse.db.models import AppPurpose, ModuleState, UserRole
 from mailsafehouse.graph.auth import StaticToken
 from mailsafehouse.graph.client import GraphClient
 from mailsafehouse.setup import connect
@@ -179,7 +182,16 @@ async def discover(services: Services) -> Discovery:
     choices = await load(services)
     choices.discovery = found
     if choices.modules is None:
-        choices.modules = found.suggested_modules
+        # Keep what already runs (Apply switches unticked modules off); on a
+        # new install, start from what the licences suggest.
+        async with services.db.session() as s:
+            enabled = set(
+                (
+                    await s.execute(select(ModuleState.module_id).where(ModuleState.enabled))
+                ).scalars()
+            )
+        running = [m for m in services.registry.ids() if m in enabled]
+        choices.modules = running or found.suggested_modules
     if not choices.recipients and found.admin_email:
         choices.recipients = [found.admin_email]
     await save(services, choices)
@@ -223,3 +235,68 @@ async def search_people(services: Services, query: str) -> list[Person]:
         )
         for u in found.get("value", [])
     ]
+
+
+async def chosen_configs(services: Services, choices: WizardChoices) -> dict[str, object]:
+    """The configs the chosen modules will run with: as stored, or defaults.
+
+    Args:
+        services: Process services.
+        choices: The admin's choices.
+
+    Returns:
+        Parsed config by module ID, for the chosen, installed modules.
+    """
+    async with services.db.session() as s:
+        stored = {
+            st.module_id: st.config for st in (await s.execute(select(ModuleState))).scalars()
+        }
+    return {
+        m: services.registry.parse_config(m, stored.get(m))
+        for m in choices.modules or []
+        if m in services.registry
+    }
+
+
+async def enable_chosen_modules(services: Services, actor: str) -> None:
+    """Switch the chosen modules on and the others off, keeping their settings.
+
+    Does nothing until the admin has chosen. Runs just before Apply, so the
+    permissions granted are those of the chosen modules.
+
+    Args:
+        services: Process services.
+        actor: Username, for the audit log.
+    """
+    choices = await load(services)
+    if choices.modules is None:
+        return
+    configs = await chosen_configs(services, choices)
+    async with services.db.session() as s:
+        stored = {st.module_id: st for st in (await s.execute(select(ModuleState))).scalars()}
+        for module_id in services.registry.ids():
+            enabled = module_id in configs
+            current = stored.get(module_id)
+            if current is not None and current.enabled == enabled:
+                continue
+            if current is None and not enabled:
+                continue
+            config = (
+                configs[module_id]
+                if enabled
+                else services.registry.parse_config(module_id, current.config if current else None)
+            ).model_dump(mode="json")  # type: ignore[attr-defined]
+            await s.execute(
+                insert(ModuleState)
+                .values(module_id=module_id, enabled=enabled, config=config)
+                .on_conflict_do_update(
+                    index_elements=["module_id"], set_={"enabled": enabled, "config": config}
+                )
+            )
+            await audit(
+                s,
+                actor,
+                "module.update",
+                target=module_id,
+                details={"enabled": enabled, "config": config, "via": "setup wizard"},
+            )

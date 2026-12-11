@@ -158,13 +158,15 @@ async def test_wizard_reads_first_and_creates_only_on_apply(
         r = await c.put(
             "/api/v1/setup/wizard/choices",
             json={
-                "modules": [],
+                "modules": ["fake"],
                 "alert_method": "smtp",
                 "recipients": ["ada@contoso.com", " ops@contoso.com "],
                 "people": [grace],
             },
         )
         assert r.status_code == 200, r.text
+        plan = {a["purpose"]: a for a in r.json()["plan"]}
+        assert plan["backup"]["permissions"] == ["User.Read.All"]  # the fake module's
         saved = r.json()["choices"]
         assert saved["recipients"] == ["ada@contoso.com", "ops@contoso.com"]
         assert saved["people"][0]["role"] == "restore_operator"
@@ -179,6 +181,9 @@ async def test_wizard_reads_first_and_creates_only_on_apply(
         await connect.wait_for_provisioning()
         assert (await c.get("/api/v1/setup/wizard")).json()["state"]["status"] == "done"
         assert len(wentra.apps) == 4 and wentra.writes
+        assert wentra.granted("backup") == {"User.Read.All"}
+        modules = {m["id"]: m for m in (await c.get("/api/v1/modules")).json()}
+        assert modules["fake"]["enabled"] is True
         async with db.session() as s:
             assert len((await s.execute(select(AppRegistration))).scalars().all()) == 4
 
@@ -222,13 +227,30 @@ async def test_session_ends_after_its_time_and_keeps_choices(
 @pg
 async def test_apply_needs_a_few_minutes_left(db: Database, wentra: WizardEntra) -> None:
     async with admin_client(db) as (c, _):
+        assert (await c.put("/api/v1/modules/other", json={"enabled": True})).status_code == 200
         await _sign_in(c)
+        await c.put("/api/v1/setup/wizard/choices", json={"modules": ["fake"]})
         assert connect._session is not None
         connect._session.expires_at = datetime.now(UTC) + timedelta(minutes=1)
         r = await c.post("/api/v1/setup/wizard/apply")
         assert r.status_code == 409 and "Too little time" in r.json()["detail"]
         assert connect._session is None and not wentra.apps
         assert (await c.get("/api/v1/setup/wizard")).json()["state"]["status"] == "idle"
+        # Refused, so the modules are as they were.
+        modules = {m["id"]: m["enabled"] for m in (await c.get("/api/v1/modules")).json()}
+        assert modules == {"fake": False, "other": True}
+
+
+@pg
+async def test_discover_keeps_the_modules_already_running(
+    db: Database, wentra: WizardEntra
+) -> None:
+    async with admin_client(db) as (c, _):
+        assert (await c.put("/api/v1/modules/other", json={"enabled": True})).status_code == 200
+        await _sign_in(c)
+        await c.post("/api/v1/setup/wizard/discover")
+        view = (await c.get("/api/v1/setup/wizard")).json()
+        assert view["choices"]["modules"] == ["other"]
 
 
 @pg

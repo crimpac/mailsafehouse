@@ -231,17 +231,25 @@ export interface SetupStep {
   detail: string;
 }
 
+export interface ConnectState {
+  status: "idle" | "waiting" | "signed_in" | "provisioning" | "done" | "failed";
+  /** "wizard" keeps the sign-in until Apply; "connect" provisions at once. */
+  mode: "connect" | "wizard";
+  /** While signed in (wizard): when the sign-in session ends. */
+  session_expires_at: string | null;
+  user_code: string;
+  verification_uri: string;
+  expires_at: string | null;
+  interval: number;
+  message: string;
+  admin_upn: string;
+  steps: SetupStep[];
+}
+
+export type PlannedApp = { purpose: AppPurpose; display_name: string; permissions: string[]; delegated_scopes: string[] };
+
 export interface TenantSetup {
-  state: {
-    status: "idle" | "waiting" | "provisioning" | "done" | "failed";
-    user_code: string;
-    verification_uri: string;
-    expires_at: string | null;
-    interval: number;
-    message: string;
-    admin_upn: string;
-    steps: SetupStep[];
-  };
+  state: ConnectState;
   tenant: {
     tenant_id: string;
     display_name: string;
@@ -254,9 +262,57 @@ export interface TenantSetup {
       permissions: string[];
     }[];
   } | null;
-  plan: { purpose: AppPurpose; display_name: string; permissions: string[]; delegated_scopes: string[] }[];
+  plan: PlannedApp[];
   admin_scopes: string[];
   public_client_id: string;
+}
+
+/** A licence in use in the tenant: seats assigned, and the workloads it includes. */
+export interface Licence {
+  sku: string;
+  in_use: number;
+  exchange: boolean;
+  files: boolean;
+}
+
+/** What the setup wizard found in the tenant. */
+export interface Discovery {
+  tenant_id: string;
+  organization: string;
+  domains: string[];
+  admin_name: string;
+  admin_upn: string;
+  admin_email: string;
+  licences: Licence[];
+  existing_apps: AppPurpose[];
+  suggested_modules: string[];
+}
+
+/** Someone in the tenant, and the role they get. */
+export interface Person {
+  id: string;
+  name: string;
+  upn: string;
+  email: string;
+  role: Role;
+}
+
+export type AlertMethod = "mailbox" | "smtp" | "later";
+
+export interface WizardChoices {
+  discovery: Discovery | null;
+  modules: string[] | null;
+  alert_method: AlertMethod | null;
+  recipients: string[];
+  people: Person[];
+}
+
+export interface WizardView {
+  state: ConnectState;
+  choices: WizardChoices;
+  plan: PlannedApp[];
+  admin_scopes: string[];
+  server_time: string;
 }
 
 export interface RepositoryInfo {

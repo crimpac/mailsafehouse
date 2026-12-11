@@ -4,7 +4,7 @@ import { Field, FormError } from "../components/Field";
 import { Logo } from "../components/Logo";
 import { api, ApiError, setCsrfToken, type Enrolment, type SessionInfo } from "../lib/api";
 import { useApp } from "../lib/app";
-import { Link } from "../lib/router";
+import { Link, navigate } from "../lib/router";
 import { pageTitle } from "../lib/theme";
 import { t, tx } from "../i18n";
 import { LanguageSelect } from "./Shell";
@@ -218,6 +218,7 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
                 className="button primary"
                 onClick={() => {
                   setCsrfToken(session.csrf_token);
+                  navigate("/setup/wizard", { replace: true });
                   setSession(session);
                 }}
               >

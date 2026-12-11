@@ -23,6 +23,7 @@ import { NotificationsPage } from "./pages/Notifications";
 import { OverviewPage } from "./pages/Overview";
 import { RetentionPage } from "./pages/Retention";
 import { SetupPage } from "./pages/Setup";
+import { SetupWizardPage } from "./pages/SetupWizard";
 import { NotAllowed, PageHeader, Shell } from "./pages/Shell";
 import { SignInSettingsPage } from "./pages/SignInSettings";
 import { StoragePage } from "./pages/Storage";
@@ -30,6 +31,7 @@ import { UsersPage } from "./pages/Users";
 import { t } from "./i18n";
 
 const ADMIN_PAGES: Record<string, () => React.JSX.Element> = {
+  "/setup/wizard": SetupWizardPage,
   "/setup/tenant": ConnectTenantPage,
   "/settings/storage": StoragePage,
   "/settings/retention": RetentionPage,
