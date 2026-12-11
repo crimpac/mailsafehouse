@@ -273,7 +273,7 @@ async def start(services: Services, actor: str, mode: Mode = "connect") -> Conne
     """
     async with _lock:
         state = await load_state(services)
-        if state.status == "provisioning":
+        if state.status == "provisioning" or _tasks:
             raise RuntimeError("a connection is already being set up")
         _drop_session()
         async with services.db.session() as s:
@@ -379,17 +379,23 @@ async def poll(services: Services) -> ConnectState:
                     details={"until": limit.isoformat()},
                 )
             return state
-        _start_provisioning(services, state, token.access_token)
-        await _save(services, state)
+        await _start_provisioning(services, state, token.access_token)
         return state
 
 
-def _start_provisioning(services: Services, state: ConnectState, token: str) -> None:
-    """Switch to provisioning and run it in the background with ``token``."""
+async def _start_provisioning(services: Services, state: ConnectState, token: str) -> None:
+    """Switch to provisioning, save that, and run it in the background with ``token``.
+
+    The state is saved before the task starts, and the task works on its own
+    copy rather than reading it back: reading it back could see the state from
+    before (``signed_in``), and every progress report would then write that
+    stale status over ``provisioning``.
+    """
     state.status, state.message = "provisioning", ""
     state.session_expires_at = None
     state.steps = [Step(key=k, label=v) for k, v in STEP_LABELS.items()]
-    task = asyncio.create_task(_provision(services, token))
+    await _save(services, state)
+    task = asyncio.create_task(_provision(services, token, state.model_copy(deep=True)))
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
 
@@ -472,8 +478,7 @@ async def apply(
             await before()
         token = _session.token
         _drop_session()
-        _start_provisioning(services, state, token)
-        await _save(services, state)
+        await _start_provisioning(services, state, token)
         return state
 
 
@@ -519,9 +524,14 @@ async def wait_for_provisioning() -> None:
         await asyncio.gather(*_tasks, return_exceptions=True)
 
 
-async def _provision(services: Services, token: str) -> None:
-    """Run the provisioner with the delegated token, then store the result."""
-    state = await load_state(services)
+async def _provision(services: Services, token: str, state: ConnectState) -> None:
+    """Run the provisioner with the delegated token, then store the result.
+
+    Args:
+        services: Process services.
+        token: The admin's delegated token.
+        state: This task's own copy of the ``provisioning`` state.
+    """
 
     async def report(key: str, status: str, detail: str) -> None:
         """Record one step's progress."""

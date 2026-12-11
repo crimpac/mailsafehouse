@@ -1,5 +1,6 @@
 """Setup wizard: one sign-in kept for at most 30 minutes, read first, apply last."""
 
+import asyncio
 import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -291,3 +292,35 @@ async def test_restart_while_signed_in_asks_to_sign_in_again(db: Database) -> No
     after = await connect.load_state(services)
     assert after.status == "idle" and after.message == connect.SESSION_RESTARTED
     assert (await wizard.load(services)).recipients == ["ada@contoso.com"]
+
+
+@pg
+async def test_progress_never_reports_the_signed_in_state_again(
+    db: Database, wentra: WizardEntra, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Provisioning once read the state back before Apply had saved it, and its
+    progress reports then wrote ``signed_in`` over ``provisioning``: the page saw
+    a sign-in without a session and said it had ended."""
+    saved: list[str] = []
+    real_save = connect._save
+
+    async def slow_save(services: Any, state: connect.ConnectState) -> None:
+        await asyncio.sleep(0.02)  # let a background task run first
+        saved.append(state.status)
+        await real_save(services, state)
+
+    monkeypatch.setattr(connect, "_save", slow_save)
+    kw = {"credential_factory": lambda tenant, app: StaticToken("app-only")}
+    async with admin_client(db, **kw) as (c, _):
+        await _sign_in(c)
+        await c.post("/api/v1/setup/wizard/discover")
+        saved.clear()
+        r = await c.post("/api/v1/setup/wizard/apply")
+        assert r.status_code == 200 and r.json()["state"]["status"] == "provisioning"
+        assert (await c.post("/api/v1/setup/tenant/poll")).json()["state"]["status"] in (
+            "provisioning",
+            "done",
+        )
+        await asyncio.gather(*connect._tasks)
+        assert set(saved) == {"provisioning", "done"}, saved
+        assert (await c.get("/api/v1/setup/wizard")).json()["state"]["status"] == "done"
