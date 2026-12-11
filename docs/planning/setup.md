@@ -19,36 +19,101 @@ Nothing is required in advance. Optionally:
 ## Wizard steps
 
 ```{note}
-Built so far: step 1, and steps 4 and 7 as one action, *Microsoft 365 tenant →
-Connect tenant*. It creates the Backup, Restore and Sign-in apps. The
-repository, notifications and verify steps come next.
+Being rebuilt as the wizard below (December 2026). Built so far: step 1, and
+*Microsoft 365 tenant → Connect tenant*, which signs in and creates the
+Backup, Restore and Sign-in apps in one go.
 ```
 
-1. **Create the break-glass admin.** The first visit asks for the one-time
-   **setup token** printed in the api container log
-   (`docker compose logs api | grep setup_token`), then a username, password
-   and authenticator enrolment, and shows recovery codes once. This account
-   is for emergencies when Microsoft 365 sign-in is unavailable; see
-   {doc}`authentication`.
-2. **Create repository.** Choose the storage location (default: the
-   `backup-repo` volume) and a repository passphrase; download the recovery
-   kit.
-3. **Choose modules.** Toggle Entra, Exchange, OneDrive, SharePoint. The page
-   shows the Graph permissions this selection needs.
-4. **Connect tenant (device code).** The wizard shows a code and the link
-   `https://microsoft.com/devicelogin`. The admin signs in on any device,
-   approves the requested delegated permissions, and the wizard continues on
-   its own (see below).
-5. **Notifications.** Choose Graph or SMTP and add admin recipients. For
-   Graph, the wizard offers to create the `backup-alerts@…` shared mailbox
-   and scope the send permission to it, which takes a second device code
-   sign-in for Exchange Online. See {doc}`notifications`.
-6. **Verify.** The wizard runs each enabled module's health check and shows
-   what it can see (number of users, mailboxes, sites).
-7. **Entra sign-in for the web UI (recommended).** Creates the
-   "Mail Safehouse – Sign-in" app registration with the redirect URI and
-   the four app roles, requires assignment, and assigns the signed-in admin
-   the Admin role. Day-to-day users then sign in with Microsoft.
+One wizard, one step per screen, with a progress bar. Choices are saved on
+the server as you go, so closing the browser or restarting the server resumes
+where you left off. Only steps 2 to 6 need the Microsoft sign-in, and only
+they are timed. After setup, the same screens are the places to change
+things: Modules, Notifications, Users and *Connect tenant* (certificate
+renewal, permission changes) keep working on their own.
+
+```
+1 Secure    2 Connect    3 Back up   4 Alerts    5 People    6 Apply     7 Store     8 Done
+this     →  tenant    →  what     →  who gets →  who signs → review &  → where    → first
+server      (sign in,    (modules)   email       in          create in   backups    backup
+            read only)                                       Entra       go
+            └──────────────── 30 minutes from sign-in to Apply ─────────┘
+```
+
+1. **Secure this server.** The one-time **setup token** printed by the
+   installer (or `docker compose exec api mailsafehouse setup-token`), then
+   the break-glass username and password, authenticator enrolment and
+   recovery codes. It comes first because the token proves access to the
+   server. This account is for emergencies when Microsoft 365 sign-in is
+   unavailable; see {doc}`authentication`.
+2. **Connect your tenant.** One device code sign-in by a tenant
+   administrator (see [Who has to sign in](#who-has-to-sign-in)). Nothing is
+   created yet: the wizard only reads, and shows what it found:
+
+   | Shown | Read from | Scope |
+   |---|---|---|
+   | Organization name, verified domains | `GET /organization` | `Organization.Read.All` |
+   | Licences in use (SKU name, seats used) and which workloads they include (Exchange, SharePoint/OneDrive) | `GET /subscribedSkus` (`consumedUnits`, `servicePlans`) | `Organization.Read.All` |
+   | Who signed in, their email address | `GET /me` | `User.Read` |
+   | Mail Safehouse apps from an earlier install, to be reused | `GET /applications?$filter=tags/any(...)` | `Application.ReadWrite.All` |
+
+   Licence counts are seats in use per SKU, not mailboxes: a mailbox count
+   needs Exchange or `User.Read.All`, which the wizard does not ask for.
+3. **What to back up.** Modules are pre-ticked from what the tenant has:
+   Exchange when a licence includes Exchange Online, OneDrive when one
+   includes SharePoint Online, Entra ID always. Each shows the permissions it
+   needs (collapsed).
+4. **Alerts.** Recipients, pre-filled with the signed-in admin's address.
+   How to send:
+   - **A shared mailbox the wizard creates** (`backup-alerts@<domain>`,
+     recommended). Creating it and scoping the send permission to it needs a
+     second, short sign-in for Exchange Online during Apply; the screen says
+     so.
+   - **SMTP relay.**
+   - **Later.**
+5. **Who can sign in.** The admin who signed in is listed as Admin. Add
+   others by name or email address: the wizard searches the tenant
+   (`User.ReadBasic.All`) and you pick a role (Admin, Operator, Restore
+   operator, Auditor). This only records the choices: the Sign-in app they
+   are assigned to does not exist until Apply.
+6. **Review and apply.** One screen lists everything that will be created in
+   the tenant: the apps and their permissions, the role assignments, the
+   alerts mailbox. **Apply** runs the provisioning (see below) with the
+   progress list, then drops the sign-in.
+7. **Where backups go.** Storage location (default: the `backup-repo`
+   volume), repository passphrase, recovery kit download. It needs no
+   Microsoft sign-in, so it is outside the timed part.
+8. **Done.** Each enabled module's health check shows what it can see. **Run
+   the first backup now** creates a nightly job and starts it. Next time,
+   sign in with Microsoft.
+
+### The 30-minute sign-in session
+
+Reading first and creating at the end means the delegated token from step 2
+is kept until Apply, instead of being used at once and dropped:
+
+- **In memory only.** The token is held by the API process, never written to
+  the database or disk, never logged or audited. No refresh token exists:
+  `offline_access` is not requested.
+- **30 minutes at most.** The session ends 30 minutes after Entra issues the
+  token, or earlier if the token itself expires sooner (with a margin). The
+  deadline (`session_expires_at`) is stored, so the countdown survives a page
+  reload.
+- **The deadline is for starting Apply.** Apply needs a few minutes left
+  (the screen says when it is too late); once started it runs to the end.
+- **On screen:** a countdown, "Finish these steps within 29:41". Screen
+  readers hear it at 10, 5 and 1 minutes left, not every second.
+- **When it ends** (deadline, cancel, server restart): the token is dropped
+  and the wizard goes back to step 2, "Sign in again to continue". The
+  choices made in steps 3 to 5 are kept.
+- **After Apply** the token is dropped, whatever the outcome.
+
+### Changes after setup
+
+- **Add people:** on the Users page, **Add people** asks a tenant
+  administrator to sign in again (device code) for that change only. The app
+  holds no standing right to assign roles in Entra.
+- **Modules:** enabling one shows the extra permissions and runs *Connect
+  tenant* again to grant them.
 
 ## What happens during "Connect tenant"
 
@@ -77,8 +142,9 @@ sequenceDiagram
 
 Key points:
 
-- **Delegated token is used once and thrown away.** No refresh token is
-  stored. From then on the app runs app-only with certificate credentials.
+- **The delegated token is kept for one setup session at most** (30 minutes,
+  in memory; see above) and thrown away after Apply. No refresh token exists.
+  From then on the app runs app-only with certificate credentials.
 - **Private keys are generated on the server** and never leave it. Only the
   public certificate is uploaded to Entra.
 - **Admin consent is granted by the wizard** by creating app role
@@ -109,7 +175,9 @@ Administrator**. The delegated scopes requested are:
 | `Application.ReadWrite.All`    | Create/update the app registrations and certificates |
 | `AppRoleAssignment.ReadWrite.All` | Grant (admin-consent) application permissions, assign you the Admin role |
 | `DelegatedPermissionGrant.ReadWrite.All` | Consent the sign-in app's `openid profile email User.Read` for all users |
-| `User.Read`                    | Show who signed in, for the audit log                |
+| `User.Read`                    | Show who signed in, for the audit log, and their email for alerts |
+| `Organization.Read.All`        | Organization name, domains and licences, to suggest modules |
+| `User.ReadBasic.All`           | Find people by name or email to give them a role      |
 
 The optional Exchange Online sign-in (for the notifications mailbox) uses
 the Exchange Online PowerShell public client and the admin's Exchange admin
