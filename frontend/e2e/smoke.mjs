@@ -3,7 +3,7 @@
 // mobile layout, every page in the pseudo-language and in French, sign-out. Screenshots go to e2e/shots/ (also used for docs).
 //
 //   S365B_E2E_BASE   API serving the built UI   (default http://localhost:8765)
-//   S365B_E2E_CLI    s365b executable, for setup-token (default ../backend/.venv/bin/s365b)
+//   S365B_E2E_CLI    s365b executable, for setup-token (default ../backend/.venv/bin/mailsafehouse)
 //   CHROME_PATH      Chrome/Chromium executable
 //
 // The s365b CLI needs the same S365B_* environment as the API. See
@@ -14,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import puppeteer from "puppeteer-core";
 
 const BASE = process.env.S365B_E2E_BASE ?? "http://localhost:8765";
-const CLI = process.env.S365B_E2E_CLI ?? new URL("../../backend/.venv/bin/s365b", import.meta.url).pathname;
+const CLI = process.env.S365B_E2E_CLI ?? new URL("../../backend/.venv/bin/mailsafehouse", import.meta.url).pathname;
 const CHROME =
   process.env.CHROME_PATH ??
   (process.platform === "darwin"

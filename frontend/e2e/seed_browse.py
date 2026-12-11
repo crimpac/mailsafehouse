@@ -14,16 +14,16 @@ import respx
 import structlog
 from sqlalchemy import select
 
-from s365b.core.catalog import Catalog
-from s365b.core.config import get_settings
-from s365b.core.engine import BackupEngine
-from s365b.core.services import Services
-from s365b.db.models import BackupJob, JobRun, RepositoryConfig, RunKind, RunStatus, Tenant
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.modules.entra import EntraModule
-from s365b.modules.exchange import ExchangeConfig, ExchangeModule
-from s365b.modules.sdk import EmptyConfig, ModuleContext, ProtectedObject
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.config import get_settings
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.core.services import Services
+from mailsafehouse.db.models import BackupJob, JobRun, RepositoryConfig, RunKind, RunStatus, Tenant
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.modules.entra import EntraModule
+from mailsafehouse.modules.exchange import ExchangeConfig, ExchangeModule
+from mailsafehouse.modules.sdk import EmptyConfig, ModuleContext, ProtectedObject
 from tests.test_entra import FakeTenant
 from tests.test_exchange import FakeMailbox
 

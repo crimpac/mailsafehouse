@@ -6,12 +6,12 @@ import pyotp
 import pytest
 from sqlalchemy import select
 
-from s365b.auth import local, passwords, totp
-from s365b.auth.entra import role_from_claims
-from s365b.auth.local import LocalAuthSettings
-from s365b.core import settings_store
-from s365b.db.models import AuditLog, Event, UserAccount, UserRole
-from s365b.db.session import Database
+from mailsafehouse.auth import local, passwords, totp
+from mailsafehouse.auth.entra import role_from_claims
+from mailsafehouse.auth.local import LocalAuthSettings
+from mailsafehouse.core import settings_store
+from mailsafehouse.db.models import AuditLog, Event, UserAccount, UserRole
+from mailsafehouse.db.session import Database
 from tests.helpers import (
     PASSWORD,
     admin_client,
@@ -173,7 +173,7 @@ async def test_network_restriction_and_self_lockout_guard(db: Database) -> None:
         assert r.status_code == 200
 
     async with db.session() as s:
-        from s365b.core import settings_store
+        from mailsafehouse.core import settings_store
 
         await settings_store.save(s, LocalAuthSettings(allowed_networks=["10.0.0.0/8"]))
     async with api_client(services) as c2:
@@ -332,7 +332,7 @@ async def test_entra_sign_in_roles(db: Database) -> None:
 
 @pg
 async def test_enrolment_confirmation_has_the_sign_in_lockout(db: Database) -> None:
-    from s365b.auth.local import issue_setup_token
+    from mailsafehouse.auth.local import issue_setup_token
 
     services = make_services(db)
     async with api_client(services) as c:
@@ -359,7 +359,7 @@ async def test_enrolment_confirmation_has_the_sign_in_lockout(db: Database) -> N
 
 @pg
 async def test_first_setup_signs_in_with_its_code(db: Database) -> None:
-    from s365b.auth.local import issue_setup_token
+    from mailsafehouse.auth.local import issue_setup_token
 
     services = make_services(db)
     async with api_client(services) as c:

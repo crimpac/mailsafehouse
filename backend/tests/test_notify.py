@@ -4,18 +4,18 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from s365b.api.routes_notifications import exchange_script
-from s365b.core import settings_store
-from s365b.core.branding import Branding
-from s365b.core.events import emit
-from s365b.db.models import Event, JobRun
-from s365b.db.session import Database
-from s365b.jobs.runner import JobRunner
-from s365b.modules.sdk import EventType, ItemVersion, Severity
-from s365b.notify.delivery import RETRY_DELAYS, deliver_pending
-from s365b.notify.message import Message, render
-from s365b.notify.senders import SendError, SmtpNotifier
-from s365b.notify.settings import NotificationSettings
+from mailsafehouse.api.routes_notifications import exchange_script
+from mailsafehouse.core import settings_store
+from mailsafehouse.core.branding import Branding
+from mailsafehouse.core.events import emit
+from mailsafehouse.db.models import Event, JobRun
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs.runner import JobRunner
+from mailsafehouse.modules.sdk import EventType, ItemVersion, Severity
+from mailsafehouse.notify.delivery import RETRY_DELAYS, deliver_pending
+from mailsafehouse.notify.message import Message, render
+from mailsafehouse.notify.senders import SendError, SmtpNotifier
+from mailsafehouse.notify.settings import NotificationSettings
 from tests.fake_module import FakeModule
 from tests.helpers import admin_client, make_services
 
@@ -214,7 +214,7 @@ class AlertingModule(FakeModule):
 
 @pytest.mark.postgres
 async def test_changes_after_first_backup_raise_one_alert(db: Database, tmp_path: Path) -> None:
-    from s365b.modules.registry import ModuleRegistry
+    from mailsafehouse.modules.registry import ModuleRegistry
     from tests.test_api_jobs import seed_job
 
     services = make_services(db)
@@ -237,7 +237,7 @@ async def test_changes_after_first_backup_raise_one_alert(db: Database, tmp_path
 
 
 def test_entra_alert_rules() -> None:
-    from s365b.modules.entra import EntraModule
+    from mailsafehouse.modules.entra import EntraModule
 
     m = EntraModule()
     ids = {e.id for e in m.event_types()}

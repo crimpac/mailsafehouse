@@ -5,19 +5,19 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.db.models import ItemVersionRow, ProtectedObjectRow, RepositoryConfig, Tenant
-from s365b.db.session import Database
-from s365b.modules.sdk import (
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.db.models import ItemVersionRow, ProtectedObjectRow, RepositoryConfig, Tenant
+from mailsafehouse.db.session import Database
+from mailsafehouse.modules.sdk import (
     Checkpoint,
     ItemVersion,
     ModuleContext,
     ProtectedObject,
     SyncState,
 )
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 from tests.fake_module import FakeConfig, FakeModule
 
 pytestmark = pytest.mark.postgres
@@ -94,7 +94,7 @@ async def test_new_unchanged_changed_deleted(db: Database, tmp_path: Path) -> No
     # Content round-trips through the repository.
     ref = vs[1].content
     assert ref is not None
-    from s365b.storage.repository import ContentRef
+    from mailsafehouse.storage.repository import ContentRef
 
     data = b"".join([c async for c in engine.repo.get_content(ContentRef.from_json(ref))])
     assert data == b"v2"

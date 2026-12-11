@@ -6,15 +6,21 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
-from s365b.core.catalog import VersionStats
-from s365b.db.models import Event, JobRun, RunKind, RunStatus
-from s365b.db.session import Database
-from s365b.jobs import progress as progress_mod
-from s365b.jobs.liveness import reap_stale_runs
-from s365b.jobs.progress import ProgressTracker
-from s365b.jobs.runner import JobRunner
-from s365b.modules.registry import ModuleRegistry
-from s365b.modules.sdk import Checkpoint, ItemVersion, ModuleContext, ProtectedObject, SyncState
+from mailsafehouse.core.catalog import VersionStats
+from mailsafehouse.db.models import Event, JobRun, RunKind, RunStatus
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs import progress as progress_mod
+from mailsafehouse.jobs.liveness import reap_stale_runs
+from mailsafehouse.jobs.progress import ProgressTracker
+from mailsafehouse.jobs.runner import JobRunner
+from mailsafehouse.modules.registry import ModuleRegistry
+from mailsafehouse.modules.sdk import (
+    Checkpoint,
+    ItemVersion,
+    ModuleContext,
+    ProtectedObject,
+    SyncState,
+)
 from tests.fake_module import FakeModule
 from tests.helpers import admin_client, make_services
 from tests.test_api_jobs import seed_job

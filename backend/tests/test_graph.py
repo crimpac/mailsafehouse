@@ -9,9 +9,9 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-from s365b.graph import DeltaExpiredError, GraphClient, GraphError
-from s365b.graph.auth import CertificateCredential, StaticToken
-from s365b.graph.client import GRAPH_V1, BatchRequest
+from mailsafehouse.graph import DeltaExpiredError, GraphClient, GraphError
+from mailsafehouse.graph.auth import CertificateCredential, StaticToken
+from mailsafehouse.graph.client import GRAPH_V1, BatchRequest
 
 
 class CountingToken(StaticToken):
@@ -33,7 +33,7 @@ def no_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def fake_sleep(delay: float) -> None:
         slept.append(delay)
 
-    monkeypatch.setattr("s365b.graph.client.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("mailsafehouse.graph.client.asyncio.sleep", fake_sleep)
     return slept
 
 
@@ -219,7 +219,7 @@ def test_certificate_credential_is_offline_until_used(monkeypatch: pytest.Monkey
 async def test_certificate_credential_wraps_msal_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     import msal
 
-    from s365b.graph.auth import AuthError
+    from mailsafehouse.graph.auth import AuthError
 
     class Failing:
         def __init__(self, *a: object, **k: object) -> None:
@@ -234,8 +234,8 @@ async def test_certificate_credential_wraps_msal_errors(monkeypatch: pytest.Monk
 
 async def test_certificate_credential_force_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
     """force_refresh drops MSAL's cached token instead of passing the flag MSAL rejects."""
-    from s365b.graph import auth
-    from s365b.setup.certs import new_certificate
+    from mailsafehouse.graph import auth
+    from mailsafehouse.setup.certs import new_certificate
 
     calls: list[str] = []
 
@@ -314,7 +314,7 @@ def test_httpx_request_logging_is_off() -> None:
 
     import structlog
 
-    from s365b.core.logging import configure_logging
+    from mailsafehouse.core.logging import configure_logging
 
     root = logging.getLogger()
     handlers, level, config = root.handlers[:], root.level, structlog.get_config()

@@ -15,7 +15,7 @@ scripts/third_party.py`` from the repository root, after ``npm ci`` in
   site, with the server's Python packages added.
 
 The server's Python packages are listed by the server itself, from what is
-installed where it runs (``s365b.core.third_party``); each carries its own
+installed where it runs (``mailsafehouse.core.third_party``); each carries its own
 licence file in the image. For the docs, this script reads them from the
 backend's development environment (``backend/.venv``), so run it with that
 installed and up to date.
@@ -114,13 +114,13 @@ def web_packages() -> tuple[list[dict[str, str]], list[str]]:
 
 
 def server_packages() -> list[dict[str, str]]:
-    """The server's Python packages, as ``s365b.core.third_party`` lists them.
+    """The server's Python packages, as ``mailsafehouse.core.third_party`` lists them.
 
     Returns:
         Entries, read from ``backend/.venv``.
     """
     python = ROOT / "backend" / ".venv" / "bin" / "python"
-    code = "import json; from s365b.core.third_party import server_packages as s; print(json.dumps(s()))"
+    code = "import json; from mailsafehouse.core.third_party import server_packages as s; print(json.dumps(s()))"
     out = subprocess.run([str(python), "-c", code], check=True, capture_output=True, text=True)
     return list(json.loads(out.stdout))
 

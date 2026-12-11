@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 
 from pydantic import BaseModel
 
-from s365b.modules.sdk import (
+from mailsafehouse.modules.sdk import (
     BackupModule,
     Checkpoint,
     ItemTypeInfo,

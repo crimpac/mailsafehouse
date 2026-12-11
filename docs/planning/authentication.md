@@ -44,7 +44,7 @@ offline (a safe, a password vault that does not depend on Microsoft 365).
 
 - **Creating the first one:** the web UI asks for the one-time setup token
   from the log (`docker compose logs api | grep setup_token`), or run
-  `docker compose exec api s365b create-local-admin <name>`.
+  `docker compose exec api mailsafehouse create-local-admin <name>`.
 - **More accounts:** *Users → New break-glass admin*. Two are recommended,
   held by different people.
 - **TOTP:** any authenticator app. Codes cannot be reused, even within their
@@ -61,7 +61,7 @@ offline (a safe, a password vault that does not depend on Microsoft 365).
   there would be none). Both checks hold a database lock, so two admins
   disabling each other at once leave one working.
 - **Lost authenticator, nobody can sign in:** from a shell on the server,
-  `docker compose exec api s365b reset-local-admin <name>`. Shell access to
+  `docker compose exec api mailsafehouse reset-local-admin <name>`. Shell access to
   the host is the trust boundary.
 
 ## Sessions and CSRF

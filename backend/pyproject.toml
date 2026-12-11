@@ -47,20 +47,20 @@ dev = [
 ]
 
 [project.scripts]
-s365b = "s365b.cli:app"
+mailsafehouse = "mailsafehouse.cli:app"
 
 # Built-in modules register through the same entry point group third-party
 # modules use. Phase 0 ships none; each is added when it is implemented.
-[project.entry-points."s365b.modules"]
-entra = "s365b.modules.entra:EntraModule"
-exchange = "s365b.modules.exchange:ExchangeModule"
-onedrive = "s365b.modules.onedrive:OneDriveModule"
+[project.entry-points."mailsafehouse.modules"]
+entra = "mailsafehouse.modules.entra:EntraModule"
+exchange = "mailsafehouse.modules.exchange:ExchangeModule"
+onedrive = "mailsafehouse.modules.onedrive:OneDriveModule"
 
 [tool.hatch.version]
-path = "src/s365b/__init__.py"
+path = "src/mailsafehouse/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/s365b"]
+packages = ["src/mailsafehouse"]
 
 # --- Lint / docs-in-code enforcement ---------------------------------------
 [tool.ruff]
@@ -80,7 +80,7 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D", "S105", "S106", "RUF012", "ASYNC240"]
-"src/s365b/db/migrations/**" = ["D", "E501"]
+"src/mailsafehouse/db/migrations/**" = ["D", "E501"]
 
 [tool.interrogate]
 fail-under = 100
@@ -89,7 +89,7 @@ ignore-magic = true
 ignore-private = true
 ignore-semiprivate = true
 ignore-nested-functions = true
-exclude = ["tests", "src/s365b/db/migrations"]
+exclude = ["tests", "src/mailsafehouse/db/migrations"]
 
 [tool.mypy]
 python_version = "3.13"

@@ -57,7 +57,7 @@ jobs:
         run: |
           S365B_DATABASE_URL=$S365B_TEST_DATABASE_URL python -c "
           from alembic import command
-          from s365b.db.migrate import alembic_config, upgrade
+          from mailsafehouse.db.migrate import alembic_config, upgrade
           upgrade(); command.check(alembic_config())"
 
   image:

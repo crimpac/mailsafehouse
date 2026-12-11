@@ -125,7 +125,7 @@ administrator exists):
 
 ```bash
 cd /opt/mailsafehouse/deploy
-sudo docker compose exec api s365b setup-token
+sudo docker compose exec api mailsafehouse setup-token
 ```
 
 (certificate)=

@@ -1,7 +1,7 @@
 import pytest
 
-from s365b.core.branding import Branding, BrandingError, sniff_image
-from s365b.db.session import Database
+from mailsafehouse.core.branding import Branding, BrandingError, sniff_image
+from mailsafehouse.db.session import Database
 from tests.helpers import admin_client, api_client, make_services
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64

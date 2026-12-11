@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from s365b.storage import ContentRef, FilesystemBackend, Repository, RepositoryError
-from s365b.storage.backends import validate_key
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.storage import ContentRef, FilesystemBackend, Repository, RepositoryError
+from mailsafehouse.storage.backends import validate_key
+from mailsafehouse.storage.crypto import KdfParams
 
 FAST_KDF = KdfParams.new(time_cost=1, memory_kib=8, parallelism=1)
 PASS = "correct horse battery staple"
@@ -244,7 +244,7 @@ async def test_cancelled_flush_leaves_pack_and_index_together(tmp_path: Path) ->
 
 
 async def test_catalog_generation(tmp_path: Path) -> None:
-    from s365b.core.generation import mark_connected
+    from mailsafehouse.core.generation import mark_connected
 
     repo = await new_repo(tmp_path)
     assert await repo.read_generation() == 0

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from sqlalchemy import select, text
 
-from s365b.db.models import (
+from mailsafehouse.db.models import (
     AuditLog,
     Item,
     ItemVersionRow,
@@ -15,14 +15,20 @@ from s365b.db.models import (
     RepositoryConfig,
     RunStatus,
 )
-from s365b.db.session import Database
-from s365b.jobs.locks import repository_lock
-from s365b.jobs.retention import preview, purge_records, run_retention
-from s365b.jobs.runner import JobRunner
-from s365b.modules.registry import ModuleRegistry
-from s365b.modules.sdk import Checkpoint, ItemVersion, ModuleContext, ProtectedObject, SyncState
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs.locks import repository_lock
+from mailsafehouse.jobs.retention import preview, purge_records, run_retention
+from mailsafehouse.jobs.runner import JobRunner
+from mailsafehouse.modules.registry import ModuleRegistry
+from mailsafehouse.modules.sdk import (
+    Checkpoint,
+    ItemVersion,
+    ModuleContext,
+    ProtectedObject,
+    SyncState,
+)
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 from tests.fake_module import FakeModule
 from tests.helpers import admin_client, make_services
 from tests.test_api_jobs import seed_job
@@ -153,7 +159,7 @@ async def test_point_in_time_retention(db: Database, tmp_path: Path) -> None:
     repo = await services.open_repository(repo_row)
     async with db.session() as s:
         contents = (await s.execute(select(ItemVersionRow.content))).scalars().all()
-    from s365b.storage.repository import ContentRef
+    from mailsafehouse.storage.repository import ContentRef
 
     texts = sorted(
         [
@@ -283,8 +289,8 @@ async def test_stale_reader_finds_rewritten_pack(tmp_path: Path) -> None:
 
 @pytest.mark.postgres
 async def test_repair_unreadable_blob(db: Database, tmp_path: Path) -> None:
-    from s365b.jobs.repair import check_repository
-    from s365b.storage.repository import ContentRef
+    from mailsafehouse.jobs.repair import check_repository
+    from mailsafehouse.storage.repository import ContentRef
 
     services = make_services(db)
     services.registry = ModuleRegistry.from_classes([Mutable])

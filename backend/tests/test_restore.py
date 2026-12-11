@@ -13,10 +13,10 @@ import respx
 import structlog
 from sqlalchemy import select
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.core.services import repo_passphrase_context
-from s365b.db.models import (
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.core.services import repo_passphrase_context
+from mailsafehouse.db.models import (
     AppPurpose,
     AppRegistration,
     AuditLog,
@@ -29,14 +29,14 @@ from s365b.db.models import (
     RunStatus,
     Tenant,
 )
-from s365b.db.session import Database
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.graph.client import GRAPH_V1
-from s365b.jobs.restore import Restorer
-from s365b.modules.exchange import ExchangeConfig, ExchangeModule
-from s365b.modules.registry import ModuleRegistry
-from s365b.modules.sdk import (
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.graph.client import GRAPH_V1
+from mailsafehouse.jobs.restore import Restorer
+from mailsafehouse.modules.exchange import ExchangeConfig, ExchangeModule
+from mailsafehouse.modules.registry import ModuleRegistry
+from mailsafehouse.modules.sdk import (
     ItemVersion,
     ModuleContext,
     ModuleError,
@@ -44,8 +44,8 @@ from s365b.modules.sdk import (
     RestoreRequest,
     StoredItem,
 )
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 from tests.helpers import admin_client
 from tests.test_exchange import MAILBOX, FakeMailbox, err
 

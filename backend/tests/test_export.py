@@ -9,19 +9,19 @@ import pytest
 import respx
 from icalendar import Calendar
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.core.services import repo_passphrase_context
-from s365b.db.models import RepositoryConfig, Tenant
-from s365b.db.session import Database
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.jobs.locks import repository_lock
-from s365b.modules.exchange import ExchangeModule
-from s365b.modules.exchange.ics import rrule, to_ics, zone
-from s365b.modules.registry import ModuleRegistry
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.core.services import repo_passphrase_context
+from mailsafehouse.db.models import RepositoryConfig, Tenant
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.jobs.locks import repository_lock
+from mailsafehouse.modules.exchange import ExchangeModule
+from mailsafehouse.modules.exchange.ics import rrule, to_ics, zone
+from mailsafehouse.modules.registry import ModuleRegistry
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 from tests.helpers import admin_client
 from tests.test_exchange import ADA, FakeMailbox, ctx
 
@@ -284,7 +284,7 @@ async def test_export_endpoint(db: Database, tmp_path: Path) -> None:
 
 
 def test_vcard() -> None:
-    from s365b.modules.exchange.vcf import to_vcf
+    from mailsafehouse.modules.exchange.vcf import to_vcf
 
     contact = {
         "id": "c1",
@@ -323,8 +323,8 @@ def test_vcard() -> None:
 async def test_zip_stream_of_large_and_small_files() -> None:
     import os
 
-    from s365b.core.zipstream import zip_stream
-    from s365b.modules.sdk import ExportFile
+    from mailsafehouse.core.zipstream import zip_stream
+    from mailsafehouse.modules.sdk import ExportFile
 
     big = os.urandom(3 << 20)  # incompressible: several pieces
 

@@ -15,10 +15,10 @@ RUN npm run build
 # ---- backend: install the package and dependencies into a venv --------------
 FROM docker.io/library/python:3.13-slim AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
-RUN python -m venv /opt/s365b
+RUN python -m venv /opt/mailsafehouse
 COPY backend/pyproject.toml backend/README.md /src/
 COPY backend/src /src/src
-RUN /opt/s365b/bin/pip install /src
+RUN /opt/mailsafehouse/bin/pip install /src
 
 # ---- runtime ------------------------------------------------------------------
 FROM docker.io/library/python:3.13-slim
@@ -26,21 +26,21 @@ LABEL org.opencontainers.image.title="Mail Safehouse" \
       org.opencontainers.image.description="Self-hosted, modular Microsoft 365 backup" \
       org.opencontainers.image.licenses="Apache-2.0"
 
-ENV PATH=/opt/s365b/bin:$PATH \
+ENV PATH=/opt/mailsafehouse/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     S365B_REPOSITORY_PATH=/repo \
-    S365B_WEB_DIR=/opt/s365b-web
+    S365B_WEB_DIR=/opt/mailsafehouse-web
 
-RUN groupadd --system --gid 10001 s365b \
- && useradd --system --uid 10001 --gid s365b --home-dir /nonexistent --shell /usr/sbin/nologin s365b \
- && install -d -o s365b -g s365b -m 0750 /repo
+RUN groupadd --system --gid 10001 mailsafehouse \
+ && useradd --system --uid 10001 --gid mailsafehouse --home-dir /nonexistent --shell /usr/sbin/nologin mailsafehouse \
+ && install -d -o mailsafehouse -g mailsafehouse -m 0750 /repo
 
-COPY --from=build /opt/s365b /opt/s365b
-COPY --from=web /web/dist /opt/s365b-web
+COPY --from=build /opt/mailsafehouse /opt/mailsafehouse
+COPY --from=web /web/dist /opt/mailsafehouse-web
 
 USER 10001:10001
 WORKDIR /tmp
 EXPOSE 8000
-ENTRYPOINT ["s365b"]
+ENTRYPOINT ["mailsafehouse"]
 CMD ["--help"]

@@ -10,16 +10,22 @@ import respx
 import structlog
 from sqlalchemy import select
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.db.models import Item, ItemVersionRow, ProtectedObjectRow, RepositoryConfig, Tenant
-from s365b.db.session import Database
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.graph.client import GRAPH_V1
-from s365b.modules.exchange import ExchangeConfig, ExchangeModule
-from s365b.modules.exchange.restore import split_path
-from s365b.modules.sdk import (
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.db.models import (
+    Item,
+    ItemVersionRow,
+    ProtectedObjectRow,
+    RepositoryConfig,
+    Tenant,
+)
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.graph.client import GRAPH_V1
+from mailsafehouse.modules.exchange import ExchangeConfig, ExchangeModule
+from mailsafehouse.modules.exchange.restore import split_path
+from mailsafehouse.modules.sdk import (
     Checkpoint,
     GroupChange,
     ItemVersion,
@@ -28,9 +34,9 @@ from s365b.modules.sdk import (
     ProtectedObject,
     SyncState,
 )
-from s365b.modules.testing import assert_module_contract
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.modules.testing import assert_module_contract
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 
 PAGE_SIZE = 2
 
@@ -723,7 +729,7 @@ async def test_engine_applies_folder_changes(db: Database, tmp_path: Path) -> No
 
 
 async def _restore_copies(db: Database, repo: Repository) -> dict[str, bytes | None]:
-    from s365b.storage.repository import extra_ref
+    from mailsafehouse.storage.repository import extra_ref
 
     async with db.session() as s:
         res = await s.execute(
@@ -790,8 +796,8 @@ async def test_restore_copies_are_kept_for_every_message(db: Database, tmp_path:
 
 
 def test_export_batches_split_by_count_and_size() -> None:
-    from s365b.modules.exchange.module import EXPORT_MAX_BYTES, export_batches
-    from s365b.modules.sdk import ExtraWanted
+    from mailsafehouse.modules.exchange.module import EXPORT_MAX_BYTES, export_batches
+    from mailsafehouse.modules.sdk import ExtraWanted
 
     small = [ExtraWanted(f"s{i}", 100) for i in range(45)]
     assert [len(b) for b in export_batches(small)] == [20, 20, 5]
@@ -803,8 +809,8 @@ def test_export_batches_split_by_count_and_size() -> None:
 def test_export_results_match_by_position_when_ids_differ() -> None:
     import base64
 
-    from s365b.modules.exchange.module import exported
-    from s365b.modules.sdk import ExtraWanted
+    from mailsafehouse.modules.exchange.module import exported
+    from mailsafehouse.modules.sdk import ExtraWanted
 
     log = ModuleContext("t", ExchangeConfig(), None, structlog.get_logger())  # type: ignore[arg-type]
     batch = [ExtraWanted("a", 1), ExtraWanted("b", 1), ExtraWanted("c", 1)]
@@ -825,8 +831,8 @@ def test_export_change_keys_are_compared_and_logged() -> None:
 
     from structlog.testing import capture_logs
 
-    from s365b.modules.exchange.module import exported
-    from s365b.modules.sdk import ExtraWanted
+    from mailsafehouse.modules.exchange.module import exported
+    from mailsafehouse.modules.sdk import ExtraWanted
 
     log = ModuleContext("t", ExchangeConfig(), None, structlog.get_logger())  # type: ignore[arg-type]
     batch = [ExtraWanted("e1", 1, "k1"), ExtraWanted("e2", 1, "k2"), ExtraWanted("m1", 1)]
@@ -847,7 +853,7 @@ def test_export_change_keys_are_compared_and_logged() -> None:
 
 
 def test_content_blobs_include_extra_copies() -> None:
-    from s365b.storage.repository import content_blobs
+    from mailsafehouse.storage.repository import content_blobs
 
     assert content_blobs(None) == []
     assert content_blobs(
@@ -862,7 +868,7 @@ def test_content_blobs_include_extra_copies() -> None:
 def test_read_message_html_and_attachments() -> None:
     from email.message import EmailMessage
 
-    from s365b.core.mailview import html_to_text, read_message
+    from mailsafehouse.core.mailview import html_to_text, read_message
 
     msg = EmailMessage()
     msg["Subject"] = "Café report"
@@ -891,7 +897,7 @@ def test_read_message_html_and_attachments() -> None:
 
 
 def test_read_state_and_flag_are_part_of_a_version() -> None:
-    from s365b.modules.exchange.module import message_metadata
+    from mailsafehouse.modules.exchange.module import message_metadata
 
     base = {"subject": "x", "isRead": False, "flag": {"flagStatus": "notFlagged"}}
     unread = message_metadata(base, "f")
@@ -1038,7 +1044,7 @@ async def test_calendar_access_denied() -> None:
 
 
 def test_item_types_and_metadata() -> None:
-    from s365b.modules.exchange.items import contact_metadata, event_metadata
+    from mailsafehouse.modules.exchange.items import contact_metadata, event_metadata
 
     types = {t.id for t in ExchangeModule().item_types()}
     assert types == {"message", "event", "contact", "task"}

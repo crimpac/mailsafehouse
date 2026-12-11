@@ -47,7 +47,7 @@ Modules do not open their own database connections or storage handles.
 
 ## Registration, enable and disable
 
-- Modules register through a Python **entry point** group, `s365b.modules`.
+- Modules register through a Python **entry point** group, `mailsafehouse.modules`.
   Built-in modules are registered the same way as third-party ones, so a new
   module can ship as a separate package.
 - Two layers of control:

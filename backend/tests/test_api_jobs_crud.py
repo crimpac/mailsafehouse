@@ -3,8 +3,8 @@ from pathlib import Path
 import procrastinate.exceptions
 import pytest
 
-from s365b.db.models import JobRun, RepositoryConfig, RunKind, RunStatus
-from s365b.db.session import Database
+from mailsafehouse.db.models import JobRun, RepositoryConfig, RunKind, RunStatus
+from mailsafehouse.db.session import Database
 from tests.helpers import admin_client
 
 pytestmark = pytest.mark.postgres

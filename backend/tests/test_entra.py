@@ -8,16 +8,16 @@ import pytest
 import respx
 import structlog
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.db.models import ProtectedObjectRow, RepositoryConfig, Tenant
-from s365b.db.session import Database
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.graph.client import GRAPH_V1
-from s365b.modules.entra import EntraModule
-from s365b.modules.entra.module import normalise
-from s365b.modules.sdk import (
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.db.models import ProtectedObjectRow, RepositoryConfig, Tenant
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.graph.client import GRAPH_V1
+from mailsafehouse.modules.entra import EntraModule
+from mailsafehouse.modules.entra.module import normalise
+from mailsafehouse.modules.sdk import (
     Checkpoint,
     EmptyConfig,
     ItemVersion,
@@ -26,9 +26,9 @@ from s365b.modules.sdk import (
     ProtectedObject,
     SyncState,
 )
-from s365b.modules.testing import assert_module_contract
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.modules.testing import assert_module_contract
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 
 
 def test_contract() -> None:

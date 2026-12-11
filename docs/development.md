@@ -4,15 +4,15 @@
 
 | Path                         | What                                                        |
 |------------------------------|-------------------------------------------------------------|
-| `backend/src/s365b/core`     | Config, logging, secrets, catalog, backup engine, events, services |
-| `backend/src/s365b/storage`  | Repository format and storage backends                      |
-| `backend/src/s365b/graph`    | Microsoft Graph client and certificate auth                 |
-| `backend/src/s365b/modules`  | Module SDK (`sdk.py`), registry, contract checks; one sub-package per module |
-| `backend/src/s365b/db`       | SQLAlchemy models, sessions, packaged Alembic migrations    |
-| `backend/src/s365b/jobs`     | Job runner and Procrastinate tasks (incl. scheduler tick)   |
-| `backend/src/s365b/api`      | FastAPI routes; also serves the built web UI                |
-| `backend/src/s365b/auth`     | Passwords, TOTP, sessions, break-glass and Entra sign-in    |
-| `backend/src/s365b/cli.py`   | The `s365b` command (`api`, `worker`, `migrate`, …)         |
+| `backend/src/mailsafehouse/core`     | Config, logging, secrets, catalog, backup engine, events, services |
+| `backend/src/mailsafehouse/storage`  | Repository format and storage backends                      |
+| `backend/src/mailsafehouse/graph`    | Microsoft Graph client and certificate auth                 |
+| `backend/src/mailsafehouse/modules`  | Module SDK (`sdk.py`), registry, contract checks; one sub-package per module |
+| `backend/src/mailsafehouse/db`       | SQLAlchemy models, sessions, packaged Alembic migrations    |
+| `backend/src/mailsafehouse/jobs`     | Job runner and Procrastinate tasks (incl. scheduler tick)   |
+| `backend/src/mailsafehouse/api`      | FastAPI routes; also serves the built web UI                |
+| `backend/src/mailsafehouse/auth`     | Passwords, TOTP, sessions, break-glass and Entra sign-in    |
+| `backend/src/mailsafehouse/cli.py`   | The `mailsafehouse` command (`api`, `worker`, `migrate`, …)         |
 | `frontend/src`               | Web UI: React + TypeScript (`pages/`, `components/`, `lib/`) |
 | `frontend/e2e`               | Browser smoke test (also takes screenshots)                 |
 | `Dockerfile`                 | One image: builds the UI (Node), installs the backend       |
@@ -106,7 +106,7 @@ tx("jobs.noRepo.admin", "Backups need somewhere to go. <link>Set up backup stora
 - To add a language: add its catalog, its entry in `LANGUAGES` and
   `load()` in `src/i18n/index.ts`, add it to `BETA_LANGUAGES` until a
   native speaker has reviewed it, and to `default_language` in
-  `backend/src/s365b/core/branding.py`. Follow Microsoft's terminology for
+  `backend/src/mailsafehouse/core/branding.py`. Follow Microsoft's terminology for
   that language (the Microsoft Terminology collection), so the words match
   the Microsoft 365 admin centre people already know.
 
@@ -120,10 +120,10 @@ serving the built UI against an **empty** database:
 
 ```bash
 export S365B_DATABASE_URL=postgresql+psycopg://…   # disposable database
-export S365B_MASTER_KEY_FILE=/tmp/s365b-master-key   # s365b generate-master-key > …
+export S365B_MASTER_KEY_FILE=/tmp/s365b-master-key   # mailsafehouse generate-master-key > …
 export S365B_WEB_DIR=$PWD/frontend/dist S365B_BASE_URL=http://localhost:8765
-backend/.venv/bin/s365b migrate
-backend/.venv/bin/s365b api --host 127.0.0.1 --port 8765 &
+backend/.venv/bin/mailsafehouse migrate
+backend/.venv/bin/mailsafehouse api --host 127.0.0.1 --port 8765 &
 (cd frontend && npm run build && npm run e2e)
 ```
 
@@ -131,7 +131,7 @@ backend/.venv/bin/s365b api --host 127.0.0.1 --port 8765 &
 
 The About page lists the open-source software Mail Safehouse ships with.
 The server lists its own Python packages from what is installed
-(`s365b.core.third_party`). The web app's packages and the containers come
+(`mailsafehouse.core.third_party`). The web app's packages and the containers come
 from `frontend/src/generated/third-party.json`; after changing the web
 app's dependencies (or `LICENSE`/`NOTICE`), run
 
@@ -163,7 +163,7 @@ the current head:
 
 ```bash
 S365B_DATABASE_URL=... .venv/bin/python -c \
-  "from s365b.db.migrate import autogenerate; autogenerate('describe the change')"
+  "from mailsafehouse.db.migrate import autogenerate; autogenerate('describe the change')"
 ```
 
 Review the generated file in `s365b/db/migrations/versions/` (Alembic does
@@ -173,20 +173,20 @@ migrations disagree.
 ## Writing a module
 
 1. Create `s365b/modules/<id>/` with a subclass of
-   {py:class}`s365b.modules.sdk.BackupModule`.
+   {py:class}`mailsafehouse.modules.sdk.BackupModule`.
 2. Register it in `pyproject.toml`:
 
    ```toml
-   [project.entry-points."s365b.modules"]
-   entra = "s365b.modules.entra:EntraModule"
+   [project.entry-points."mailsafehouse.modules"]
+   entra = "mailsafehouse.modules.entra:EntraModule"
    ```
 
-3. In `backup()`, yield {py:class}`~s365b.modules.sdk.ItemVersion` records and
-   a {py:class}`~s365b.modules.sdk.Checkpoint` after each unit of work (a
+3. In `backup()`, yield {py:class}`~mailsafehouse.modules.sdk.ItemVersion` records and
+   a {py:class}`~mailsafehouse.modules.sdk.Checkpoint` after each unit of work (a
    folder, a delta page). The engine commits at checkpoints and resumes from
    the last one after a failure.
 4. Call `assert_module_contract(YourModule)` from
-   {py:mod}`s365b.modules.testing` in your tests, and test `backup()` against
+   {py:mod}`mailsafehouse.modules.testing` in your tests, and test `backup()` against
    recorded Graph responses with `respx`.
 5. Add a page for the module to the docs.
 

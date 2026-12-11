@@ -11,9 +11,9 @@ from collections.abc import AsyncIterator
 import pytest
 from sqlalchemy import text
 
-from s365b.core.config import Settings
-from s365b.db.migrate import upgrade
-from s365b.db.session import Database
+from mailsafehouse.core.config import Settings
+from mailsafehouse.db.migrate import upgrade
+from mailsafehouse.db.session import Database
 
 TEST_DB = os.environ.get("S365B_TEST_DATABASE_URL")
 

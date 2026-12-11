@@ -6,8 +6,8 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from s365b.core.services import Services, repo_passphrase_context
-from s365b.db.models import (
+from mailsafehouse.core.services import Services, repo_passphrase_context
+from mailsafehouse.db.models import (
     AppPurpose,
     AppRegistration,
     BackupJob,
@@ -18,10 +18,10 @@ from s365b.db.models import (
     RunStatus,
     Tenant,
 )
-from s365b.db.session import Database
-from s365b.jobs.runner import JobRunner, is_due, selected
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs.runner import JobRunner, is_due, selected
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
 from tests.helpers import admin_client, api_client, make_services
 
 

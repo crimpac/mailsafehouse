@@ -7,15 +7,15 @@ from typing import Any
 import httpx
 import pyotp
 
-from s365b.api.app import create_app
-from s365b.auth.local import issue_setup_token
-from s365b.core.config import Settings
-from s365b.core.secrets import SecretBox
-from s365b.core.services import Services
-from s365b.db.session import Database
-from s365b.graph.auth import StaticToken
-from s365b.graph.client import GraphClient
-from s365b.modules.registry import ModuleRegistry
+from mailsafehouse.api.app import create_app
+from mailsafehouse.auth.local import issue_setup_token
+from mailsafehouse.core.config import Settings
+from mailsafehouse.core.secrets import SecretBox
+from mailsafehouse.core.services import Services
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.graph.client import GraphClient
+from mailsafehouse.modules.registry import ModuleRegistry
 from tests.conftest import TEST_DB
 from tests.fake_module import FakeModule, OtherModule
 

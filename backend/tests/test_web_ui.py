@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from s365b.api.app import create_app
-from s365b.core.config import Settings
+from mailsafehouse.api.app import create_app
+from mailsafehouse.core.config import Settings
 from tests.helpers import api_client, make_services
 
 

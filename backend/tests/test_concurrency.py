@@ -3,11 +3,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from s365b.core.concurrency import all_or_cancel
-from s365b.db.models import JobRun, RunKind, RunStatus
-from s365b.db.session import Database
-from s365b.jobs.liveness import heartbeat
-from s365b.jobs.runner import copies_warning
+from mailsafehouse.core.concurrency import all_or_cancel
+from mailsafehouse.db.models import JobRun, RunKind, RunStatus
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs.liveness import heartbeat
+from mailsafehouse.jobs.runner import copies_warning
 
 
 async def test_all_or_cancel_stops_siblings_before_raising() -> None:

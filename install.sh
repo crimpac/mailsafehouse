@@ -567,7 +567,7 @@ finish() {
         say "  The previous program files are in $DIR.previous (delete them when you are happy)."
     else
         local token=""
-        token="$(compose exec -T api s365b setup-token 2>/dev/null | tail -n1)" || true
+        token="$(compose exec -T api mailsafehouse setup-token 2>/dev/null | tail -n1)" || true
         say "  Open $URL"
         say "  Your browser warns about the certificate until you trust Caddy's local CA"
         say "  (see the install guide)."
@@ -576,7 +576,7 @@ finish() {
             say "  Setup token (enter it to create the first administrator):"
             say "    ${BOLD}$token${RESET}"
         else
-            say "  Get the setup token with: cd $DIR/deploy && sudo docker compose exec api s365b setup-token"
+            say "  Get the setup token with: cd $DIR/deploy && sudo docker compose exec api mailsafehouse setup-token"
         fi
         say ""
         say "  ${BOLD}Back up $DIR/deploy/secrets/master_key now${RESET}, somewhere off this server."

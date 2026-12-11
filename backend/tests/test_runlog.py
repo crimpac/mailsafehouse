@@ -7,11 +7,11 @@ import pytest
 import structlog
 from sqlalchemy import select
 
-from s365b.core import runlog
-from s365b.core.logging import configure_logging, get_logger
-from s365b.db.models import JobRunLog
-from s365b.db.session import Database
-from s365b.jobs.runner import JobRunner
+from mailsafehouse.core import runlog
+from mailsafehouse.core.logging import configure_logging, get_logger
+from mailsafehouse.db.models import JobRunLog
+from mailsafehouse.db.session import Database
+from mailsafehouse.jobs.runner import JobRunner
 from tests.helpers import admin_client, make_services
 from tests.test_api_jobs import seed_job
 
@@ -54,7 +54,7 @@ async def test_a_run_keeps_its_own_log(db: Database, tmp_path: Path) -> None:
     async with runlog.collecting(db):
         run_id = await JobRunner(services).run_backup_job(job_id)
         # A module-level logger that knows nothing of the run, in the same task.
-        get_logger("s365b.graph.client").warning("graph.retry", status=429)
+        get_logger("mailsafehouse.graph.client").warning("graph.retry", status=429)
         get_logger("elsewhere").info("not.for.a.run")  # no run: not kept
         structlog.contextvars.clear_contextvars()
         get_logger("elsewhere").info("after.the.run")
@@ -81,14 +81,14 @@ async def test_a_run_keeps_its_own_log(db: Database, tmp_path: Path) -> None:
         text = r.text
         assert text.startswith(f"# Mail Safehouse, run {run_id} (backup)")
         assert "INFO     job.finished" in text
-        assert "WARNING  graph.retry  logger=s365b.graph.client status=429" in text
+        assert "WARNING  graph.retry  logger=mailsafehouse.graph.client status=429" in text
         assert (await c.get("/api/v1/runs/999999/log")).status_code == 404
 
 
 @pytest.mark.postgres
 @pytest.mark.usefixtures("logging_on")
 async def test_a_log_is_capped(db: Database, monkeypatch: pytest.MonkeyPatch) -> None:
-    from s365b.db.models import JobRun, RunKind
+    from mailsafehouse.db.models import JobRun, RunKind
 
     monkeypatch.setattr(runlog, "MAX_LINES", 3)
     async with db.session() as s:

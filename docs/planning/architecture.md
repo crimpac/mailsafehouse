@@ -44,7 +44,7 @@ builds and upgrades simple.
 ```text
 mailsafehouse/
 ├── backend/
-│   ├── src/s365b/
+│   ├── src/mailsafehouse/
 │   │   ├── core/          # config, db, auth, audit, jobs, scheduling
 │   │   ├── graph/         # Graph client: auth, retry/throttle, batching, delta
 │   │   ├── storage/       # repository format, backends (fs, s3), crypto

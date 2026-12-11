@@ -15,16 +15,16 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from sqlalchemy import select
 
-from s365b.auth.entra import EntraSettings
-from s365b.core import settings_store
-from s365b.core.services import app_key_context
-from s365b.db.models import AppPurpose, AppRegistration, Tenant
-from s365b.db.session import Database
-from s365b.graph.auth import StaticToken
-from s365b.setup import connect
-from s365b.setup.certs import new_certificate
-from s365b.setup.devicecode import DeviceCodeClient, DeviceCodeError
-from s365b.setup.provision import GRAPH_APP_ID, role_id
+from mailsafehouse.auth.entra import EntraSettings
+from mailsafehouse.core import settings_store
+from mailsafehouse.core.services import app_key_context
+from mailsafehouse.db.models import AppPurpose, AppRegistration, Tenant
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.setup import connect
+from mailsafehouse.setup.certs import new_certificate
+from mailsafehouse.setup.devicecode import DeviceCodeClient, DeviceCodeError
+from mailsafehouse.setup.provision import GRAPH_APP_ID, role_id
 from tests.helpers import admin_client
 
 LOGIN = "https://login.microsoftonline.com/organizations/oauth2/v2.0"

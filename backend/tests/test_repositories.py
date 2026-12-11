@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from s365b.api.routes_repositories import resolve_location
-from s365b.core.config import Settings
-from s365b.db.models import AuditLog, RepositoryConfig
-from s365b.db.session import Database
+from mailsafehouse.api.routes_repositories import resolve_location
+from mailsafehouse.core.config import Settings
+from mailsafehouse.db.models import AuditLog, RepositoryConfig
+from mailsafehouse.db.session import Database
 from tests.conftest import TEST_DB
 from tests.helpers import admin_client
 

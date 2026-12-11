@@ -13,18 +13,24 @@ import respx
 import structlog
 from sqlalchemy import select
 
-from s365b.core.catalog import Catalog
-from s365b.core.engine import BackupEngine
-from s365b.db.models import Item, ItemVersionRow, ProtectedObjectRow, RepositoryConfig, Tenant
-from s365b.db.session import Database
-from s365b.graph import GraphClient
-from s365b.graph.auth import StaticToken
-from s365b.graph.client import GRAPH_V1
-from s365b.modules.onedrive import OneDriveConfig, OneDriveModule
-from s365b.modules.onedrive.module import below, path_of
-from s365b.modules.onedrive.quickxor import quick_xor_hash
-from s365b.modules.paths import SLASH
-from s365b.modules.sdk import (
+from mailsafehouse.core.catalog import Catalog
+from mailsafehouse.core.engine import BackupEngine
+from mailsafehouse.db.models import (
+    Item,
+    ItemVersionRow,
+    ProtectedObjectRow,
+    RepositoryConfig,
+    Tenant,
+)
+from mailsafehouse.db.session import Database
+from mailsafehouse.graph import GraphClient
+from mailsafehouse.graph.auth import StaticToken
+from mailsafehouse.graph.client import GRAPH_V1
+from mailsafehouse.modules.onedrive import OneDriveConfig, OneDriveModule
+from mailsafehouse.modules.onedrive.module import below, path_of
+from mailsafehouse.modules.onedrive.quickxor import quick_xor_hash
+from mailsafehouse.modules.paths import SLASH
+from mailsafehouse.modules.sdk import (
     ItemVersion,
     ModuleContext,
     ModuleError,
@@ -33,10 +39,10 @@ from s365b.modules.sdk import (
     StoredItem,
     SyncState,
 )
-from s365b.modules.testing import assert_module_contract
-from s365b.storage import FilesystemBackend, Repository
-from s365b.storage.crypto import KdfParams
-from s365b.storage.repository import ContentRef
+from mailsafehouse.modules.testing import assert_module_contract
+from mailsafehouse.storage import FilesystemBackend, Repository
+from mailsafehouse.storage.crypto import KdfParams
+from mailsafehouse.storage.repository import ContentRef
 
 ADA = ProtectedObject("drive", "u1", "Ada", {"upn": "ada@x.test"})
 
@@ -435,8 +441,8 @@ async def test_download_files_as_zip(db: Database, tmp_path: Path) -> None:
     import io
     import zipfile
 
-    from s365b.core.services import repo_passphrase_context
-    from s365b.modules.registry import ModuleRegistry
+    from mailsafehouse.core.services import repo_passphrase_context
+    from mailsafehouse.modules.registry import ModuleRegistry
     from tests.helpers import admin_client
 
     FakeDrive().install(respx.mock)
@@ -506,7 +512,7 @@ def stored(
 
 @respx.mock
 async def test_restore_into_original_folders(monkeypatch: pytest.MonkeyPatch) -> None:
-    from s365b.modules.onedrive import restore as onedrive_restore
+    from mailsafehouse.modules.onedrive import restore as onedrive_restore
 
     monkeypatch.setattr(onedrive_restore, "PIECE", 5)  # several pieces per file
     drive = FakeDrive()
@@ -757,8 +763,8 @@ async def test_content_is_checked_against_the_hash(db: Database, tmp_path: Path)
 
 
 def test_division_slash_in_a_name_goes_back_as_it_was() -> None:
-    from s365b.modules.onedrive.restore import onedrive_names
-    from s365b.modules.paths import join
+    from mailsafehouse.modules.onedrive.restore import onedrive_names
+    from mailsafehouse.modules.paths import join
 
     path = join(join("", "Finance\N{DIVISION SLASH}2026"), "Q4")
     assert onedrive_names(path) == ("Finance\N{DIVISION SLASH}2026", "Q4")
@@ -820,7 +826,7 @@ async def test_upload_not_confirmed_complete_is_a_failure(monkeypatch: pytest.Mo
 
 @respx.mock
 async def test_stop_during_a_restore(monkeypatch: pytest.MonkeyPatch) -> None:
-    from s365b.modules.onedrive import restore as onedrive_restore
+    from mailsafehouse.modules.onedrive import restore as onedrive_restore
 
     monkeypatch.setattr(onedrive_restore, "PIECE", 5)
     drive = FakeDrive()

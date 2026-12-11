@@ -55,7 +55,7 @@ repository, notifications and verify steps come next.
 ```mermaid
 sequenceDiagram
     participant UI as Setup wizard
-    participant API as s365b api
+    participant API as mailsafehouse api
     participant AAD as Entra ID
     participant Admin as Tenant admin (any browser)
 

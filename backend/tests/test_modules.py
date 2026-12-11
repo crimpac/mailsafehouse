@@ -2,10 +2,10 @@ from importlib.metadata import EntryPoint
 
 import pytest
 
-from s365b.modules import registry as registry_mod
-from s365b.modules.registry import ModuleRegistry, RegistryError
-from s365b.modules.sdk import ItemTypeInfo, SyncState
-from s365b.modules.testing import assert_module_contract
+from mailsafehouse.modules import registry as registry_mod
+from mailsafehouse.modules.registry import ModuleRegistry, RegistryError
+from mailsafehouse.modules.sdk import ItemTypeInfo, SyncState
+from mailsafehouse.modules.testing import assert_module_contract
 from tests.fake_module import FakeConfig, FakeModule, OtherModule
 
 
@@ -91,9 +91,9 @@ def _fake_entry_points(eps: list[EntryPoint]):  # type: ignore[no-untyped-def]
 
 def test_allow_list_and_broken_module(monkeypatch: pytest.MonkeyPatch) -> None:
     eps = [
-        EntryPoint("fake", "tests.fake_module:FakeModule", "s365b.modules"),
-        EntryPoint("other", "tests.fake_module:OtherModule", "s365b.modules"),
-        EntryPoint("broken", "tests.does_not_exist:Nope", "s365b.modules"),
+        EntryPoint("fake", "tests.fake_module:FakeModule", "mailsafehouse.modules"),
+        EntryPoint("other", "tests.fake_module:OtherModule", "mailsafehouse.modules"),
+        EntryPoint("broken", "tests.does_not_exist:Nope", "mailsafehouse.modules"),
     ]
     monkeypatch.setattr(registry_mod, "entry_points", _fake_entry_points(eps))
 
@@ -102,7 +102,7 @@ def test_allow_list_and_broken_module(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_entry_point_name_must_match_id(monkeypatch: pytest.MonkeyPatch) -> None:
-    eps = [EntryPoint("renamed", "tests.fake_module:FakeModule", "s365b.modules")]
+    eps = [EntryPoint("renamed", "tests.fake_module:FakeModule", "mailsafehouse.modules")]
     monkeypatch.setattr(registry_mod, "entry_points", _fake_entry_points(eps))
     assert ModuleRegistry.from_entry_points().ids() == []
 

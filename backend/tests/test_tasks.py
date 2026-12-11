@@ -1,5 +1,5 @@
-from s365b.core.config import Settings
-from s365b.jobs.tasks import build_app, run_backup_job
+from mailsafehouse.core.config import Settings
+from mailsafehouse.jobs.tasks import build_app, run_backup_job
 
 
 def test_build_app_is_reused_and_names_stay_stable() -> None:
