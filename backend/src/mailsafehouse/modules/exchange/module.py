@@ -104,6 +104,9 @@ MESSAGE_FIELDS = ",".join(
         "flag",
     )
 )
+# A delta update can carry only what changed (e.g. just ``isRead`` after the
+# message was read); without these the full message is fetched first.
+FULL_MESSAGE_KEYS = ("subject", "receivedDateTime", "from")
 FOLDER_FIELDS = "id,displayName,parentFolderId,childFolderCount,totalItemCount"
 # Exchange allows 4 concurrent requests per mailbox per app; mailboxes are
 # throttled separately, so several are backed up at once.
@@ -761,10 +764,23 @@ class ExchangeModule(BackupModule):
     async def _download(
         self, ctx: ModuleContext, user: str, fid: str, path: str, messages: list[dict[str, Any]]
     ) -> AsyncIterator[ItemVersion]:
-        """Fetch MIME for messages, a few at a time, yielding in order."""
+        """Fetch MIME for messages, a few at a time, yielding in order.
 
-        async def mime(msg: dict[str, Any]) -> bytes | None:
+        A message the delta reported only partly (just the changed fields) is
+        read in full first, so the new version keeps its subject, sender and
+        dates.
+        """
+
+        async def fetch(msg: dict[str, Any]) -> tuple[dict[str, Any], bytes] | None:
             try:
+                if any(k not in msg for k in FULL_MESSAGE_KEYS):
+                    full = await ctx.graph.get_json(
+                        f"/users/{user}/messages/{msg['id']}",
+                        params={"$select": MESSAGE_FIELDS},
+                        headers=IMMUTABLE,
+                    )
+                    ctx.log.debug("exchange.partial_delta_item", item=msg["id"])
+                    msg = {**full, **msg}
                 parts = [
                     p
                     async for p in ctx.graph.stream(
@@ -775,9 +791,9 @@ class ExchangeModule(BackupModule):
                 if exc.status == 404:  # deleted since the delta page was read
                     return None
                 raise
-            return b"".join(parts)
+            return msg, b"".join(parts)
 
-        window: deque[tuple[dict[str, Any], asyncio.Task[bytes | None]]] = deque()
+        window: deque[asyncio.Task[tuple[dict[str, Any], bytes] | None]] = deque()
 
         def version(msg: dict[str, Any], content: bytes) -> ItemVersion:
             return ItemVersion(
@@ -792,17 +808,14 @@ class ExchangeModule(BackupModule):
 
         try:
             for msg in messages:
-                window.append((msg, asyncio.create_task(mime(msg))))
-                if len(window) >= DOWNLOAD_AHEAD:
-                    m, task = window.popleft()
-                    if (content := await task) is not None:
-                        yield version(m, content)
+                window.append(asyncio.create_task(fetch(msg)))
+                if len(window) >= DOWNLOAD_AHEAD and (got := await window.popleft()) is not None:
+                    yield version(*got)
             while window:
-                m, task = window.popleft()
-                if (content := await task) is not None:
-                    yield version(m, content)
+                if (got := await window.popleft()) is not None:
+                    yield version(*got)
         finally:
-            for _, task in window:
+            for task in window:
                 task.cancel()
 
     async def _really_gone(
@@ -906,11 +919,10 @@ def exported(
         if key in asked:
             out.append((key, base64.b64decode(r["data"])))
             # Whether the copy is of the stored version (events, contacts).
-            # Logged only, until real exports show that both change keys
-            # are written the same way.
+            # Logged only, not acted on.
             ours, theirs = asked[key].change_key, r.get("changeKey")
             if ours and theirs:
-                if ours == theirs:
+                if same_change_key(ours, theirs):
                     same += 1
                 else:
                     differ += 1
@@ -920,6 +932,31 @@ def exported(
     if same or differ:
         ctx.log.info("exchange.export_change_keys", same=same, differ=differ)
     return out
+
+
+def same_change_key(ours: str, theirs: str) -> bool:
+    """Whether Graph's change key and the export API's are the same key.
+
+    The export API writes the key as a binary property: an 8-byte header
+    (a 4-byte tag, then the length as 4 bytes, little-endian) before the
+    bytes Graph gives, all in base64.
+
+    Args:
+        ours: The change key Graph gave with the item.
+        theirs: The change key in the export result.
+
+    Returns:
+        True if they name the same version.
+    """
+    if ours == theirs:
+        return True
+    try:
+        a, b = base64.b64decode(ours), base64.b64decode(theirs)
+    except ValueError:
+        return False
+    if len(b) >= 8 and int.from_bytes(b[4:8], "little") == len(b) - 8:
+        b = b[8:]
+    return a == b
 
 
 def _copy(folders: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:

@@ -270,18 +270,11 @@ class FakeMailbox:
         for k, (folder, v) in sorted(now.items()):
             if prev.get(k) != (folder, v):
                 m = self.messages[k]
-                changes.append(
-                    {
-                        "id": k,
-                        "subject": m["subject"],
-                        "from": {"emailAddress": {"name": "Bob", "address": "bob@x.test"}},
-                        "toRecipients": [{"emailAddress": {"address": "ada@x.test"}}],
-                        "receivedDateTime": "2026-11-30T09:00:00Z",
-                        "lastModifiedDateTime": f"2026-11-30T09:0{v}:00Z",
-                        "hasAttachments": False,
-                        "parentFolderId": fid,
-                    }
-                )
+                if k in prev and m.get("partial"):
+                    # Like Exchange after a message is only read: just what changed.
+                    changes.append({"id": k, "isRead": True})
+                else:
+                    changes.append(self._message(k))
         changes += [
             {"id": k, "@removed": {"reason": "deleted"}} for k in sorted(set(prev) - set(now))
         ]
@@ -468,12 +461,29 @@ class FakeMailbox:
             200, content=f"Subject: {m['subject']}\r\n\r\nbody {mid} v{m['v']}".encode()
         )
 
+    def _message(self, k: str) -> dict[str, Any]:
+        m = self.messages[k]
+        return {
+            "id": k,
+            "subject": m["subject"],
+            "from": {"emailAddress": {"name": "Bob", "address": "bob@x.test"}},
+            "toRecipients": [{"emailAddress": {"address": "ada@x.test"}}],
+            "receivedDateTime": "2026-11-30T09:00:00Z",
+            "lastModifiedDateTime": f"2026-11-30T09:0{m['v']}:00Z",
+            "hasAttachments": False,
+            "parentFolderId": m["folder"],
+            "isRead": bool(m.get("partial")),
+        }
+
     def _get(self, r: httpx.Request) -> httpx.Response:
         self._immutable(r)
-        m = self.messages.get(r.url.path.split("/")[-1])
-        if m is None:
+        k = r.url.path.split("/")[-1]
+        if k not in self.messages:
             return err(404, "ErrorItemNotFound")
-        return httpx.Response(200, json={"parentFolderId": m["folder"]})
+        if "subject" in r.url.params.get("$select", ""):
+            self.full_gets.append(k)
+            return httpx.Response(200, json=self._message(k))
+        return httpx.Response(200, json={"parentFolderId": self.messages[k]["folder"]})
 
 
 def ctx(graph: GraphClient, **cfg: Any) -> ModuleContext:
@@ -823,6 +833,36 @@ def test_export_results_match_by_position_when_ids_differ() -> None:
     assert exported(batch, results, log) == [("a", b"x"), ("c", b"x")]
     same = [{"itemId": "c", "data": data}, {"itemId": "zzz", "data": data}]
     assert exported(batch, same, log) == [("c", b"x")]
+
+
+@respx.mock
+async def test_partial_delta_update_keeps_the_message_details() -> None:
+    """A message that was only read comes back from the delta as just isRead."""
+    box = FakeMailbox()
+    box.install(respx.mock)
+    async with GraphClient(StaticToken("t")) as g:
+        _, state = await run(g, SyncState())
+        box.full_gets.clear()
+        box.messages["m1"] |= {"v": 2, "partial": True}
+        items, state = await run(g, state)
+        (m1,) = [i for i in items if isinstance(i, ItemVersion)]
+        assert box.full_gets == ["m1"]
+        assert m1.name == "Hello"
+        assert m1.metadata["from"] == "Bob <bob@x.test>"
+        assert m1.metadata["received"] == "2026-11-30T09:00:00Z"
+        assert m1.metadata["read"] is True
+        assert m1.modified_at is not None
+
+
+def test_change_keys_match_without_the_export_header() -> None:
+    """Seen on a real tenant: the export API's key is Graph's with an 8-byte header."""
+    from mailsafehouse.modules.exchange.module import same_change_key
+
+    ours = "pCc+EnZYUUyhvghc0qxi4wABLGTRdw=="
+    assert same_change_key(ours, "DwAAABYAAACkJz4SdlhRTKG+CFzSrGLjAAEsZNF3")
+    assert same_change_key(ours, ours)
+    assert not same_change_key(ours, "DwAAABYAAACkJz4SdlhRTKG+CFzSrGLjAAEsZNF4")
+    assert not same_change_key("k1", "k2")
 
 
 def test_export_change_keys_are_compared_and_logged() -> None:
