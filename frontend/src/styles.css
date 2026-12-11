@@ -33,6 +33,7 @@
   --warn: light-dark(#8a5300, #f1b552);
   --danger: light-dark(#b42318, #ff8a80);
   --danger-bg: light-dark(#fdecea, #3a1715);
+  --scroll-edge: light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.16));
   --warn-bg: light-dark(#fff4dc, #3a2a0e);
 
   /* Flat surfaces with 1px borders; the shadow is only for what floats above
@@ -54,6 +55,22 @@
   color: var(--text);
 }
 
+/* Whatever brand colour an admin picks, text and focus rings drawn in it keep
+   their contrast: lightness is capped in light mode and floored in dark mode
+   (the default blue is already inside these limits, so it does not change). */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --link: light-dark(
+      oklch(from color-mix(in oklab, var(--brand) 85%, #000) min(l, 0.5) c h),
+      oklch(from color-mix(in oklab, var(--brand) 55%, #fff) max(l, 0.75) c h)
+    );
+    --focus: light-dark(
+      oklch(from color-mix(in oklab, var(--brand) 80%, #000) min(l, 0.55) c h),
+      oklch(from color-mix(in oklab, var(--brand) 50%, #fff) max(l, 0.72) c h)
+    );
+  }
+}
+
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -65,6 +82,8 @@ h2 { font-size: 1.1rem; font-weight: 600; }
 h3 { font-size: 1rem; font-weight: 600; }
 ::selection { background: color-mix(in oklab, var(--brand) 28%, transparent); }
 p { margin: 0; }
+:is(p, li, .hint) { text-wrap: pretty; }
+::placeholder { color: var(--muted); opacity: 1; }
 a { color: var(--link); }
 code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -323,6 +342,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
 .content td p, .content th p, .content .mail-body p { max-width: none; }
 .content:focus { outline: none; }
 .page-head { display: grid; gap: 0.35rem; margin-block-end: 0.25rem; }
+/* Focused after moving to a page (for screen readers), not a control. */
+.page-head h1:focus { outline: none; }
 .shell > * { min-width: 0; }
 @media (width < 64rem) {
   /* minmax(0, …): a wide table scrolls in its box instead of widening the page. */
@@ -387,7 +408,15 @@ input[type="file"] { max-width: 100%; }
 .module details summary { cursor: pointer; color: var(--link); }
 .module details .facts { margin-top: 0.75rem; }
 /* position: screen-reader-only text in headings stays inside the scroll box. */
-.table-wrap { overflow-x: auto; position: relative; }
+.table-wrap {
+  overflow-x: auto; position: relative;
+  /* A soft shadow at an edge while more of the table is scrolled off that side. */
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--scroll-edge), transparent) left / 0.85rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-edge), transparent) right / 0.85rem 100% no-repeat scroll;
+}
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: start; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
 td { font-variant-numeric: tabular-nums; }
@@ -405,7 +434,8 @@ tbody tr:last-child > * { border-bottom: 0; }
   height: 5rem; display: grid; place-items: center; padding: 0.5rem;
   border-radius: var(--radius); border: 1px dashed var(--border); background: #fff;
 }
-.asset-preview.on-dark { background: #111318; }
+.asset-preview { color-scheme: light; }
+.asset-preview.on-dark { background: #111318; color-scheme: dark; }
 .asset-preview img { max-width: 100%; max-height: 100%; }
 
 /* ---- dialogs ------------------------------------------------------------ */

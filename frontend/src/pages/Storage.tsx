@@ -274,6 +274,7 @@ export function StoragePage() {
                     <td className="row-actions">
                       <button type="button" className="button secondary small" onClick={() => downloadKit(r)}>
                         {t("storage.kitButton", "Recovery kit")}
+                        <span className="visually-hidden"> {r.name}</span>
                       </button>
                     </td>
                   </tr>

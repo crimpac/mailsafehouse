@@ -6,6 +6,20 @@ import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from
 
 const listeners = new Set<() => void>();
 
+// Set by an in-app navigation (or Back/Forward), so the next page heading can
+// take focus and screen readers announce the new page. Not set on first load.
+let pendingFocus = false;
+window.addEventListener("popstate", () => {
+  pendingFocus = true;
+});
+
+/** True once after a navigation: the page heading should take focus. */
+export function takePendingFocus(): boolean {
+  const was = pendingFocus;
+  pendingFocus = false;
+  return was;
+}
+
 function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   window.addEventListener("popstate", fn);
@@ -20,6 +34,7 @@ export function navigate(to: string, { replace = false } = {}): void {
   if (to === location.pathname + location.search) return;
   if (replace) history.replaceState(null, "", to);
   else history.pushState(null, "", to);
+  pendingFocus = true;
   for (const fn of listeners) fn();
   window.scrollTo(0, 0);
 }

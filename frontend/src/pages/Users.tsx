@@ -232,10 +232,12 @@ export function UsersPage() {
                       onClick={() => setMode({ kind: "reset", user: u })}
                     >
                       {t("users.reset", "Reset")}
+                      <span className="visually-hidden"> {u.display_name || u.username}</span>
                     </button>
                     {u.disabled ? (
                       <button type="button" className="button secondary small" onClick={() => setDisabled(u, false)}>
                         {t("users.enable", "Enable")}
+                        <span className="visually-hidden"> {u.display_name || u.username}</span>
                       </button>
                     ) : (
                       u.username !== session?.username && (
@@ -245,6 +247,7 @@ export function UsersPage() {
                           onClick={() => setMode({ kind: "disable", user: u })}
                         >
                           {t("users.disable", "Disable")}
+                          <span className="visually-hidden"> {u.display_name || u.username}</span>
                         </button>
                       )
                     )}
@@ -312,6 +315,7 @@ export function UsersPage() {
                           }
                         >
                           {u.disabled ? t("users.enable", "Enable") : t("users.block", "Block")}
+                          <span className="visually-hidden"> {u.display_name || u.username}</span>
                         </button>
                       )}
                     </td>

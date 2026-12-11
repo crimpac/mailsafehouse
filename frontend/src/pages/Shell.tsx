@@ -4,7 +4,7 @@ import { Logo } from "../components/Logo";
 import { TasksIndicator } from "../components/Tasks";
 import { api, setCsrfToken } from "../lib/api";
 import { ROLE_LABELS, hasRole, useApp } from "../lib/app";
-import { Link, navigate, usePath } from "../lib/router";
+import { Link, navigate, takePendingFocus, usePath } from "../lib/router";
 import { type ThemeChoice, setStoredTheme, storedTheme } from "../lib/theme";
 import { BETA_LANGUAGES, LANGUAGES, PSEUDO, setStoredLanguage, storedLanguage, t, tx } from "../i18n";
 
@@ -260,12 +260,21 @@ export function Shell({ children }: { children: ReactNode }) {
 /** Page heading plus optional intro, setting the document title. */
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   const { branding } = useApp();
+  const path = usePath();
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${title} · ${branding.product_name}`;
   }, [title, branding.product_name]);
+  // After moving to another page, focus its heading: screen readers announce
+  // the new page, and keyboard users continue from the top of it.
+  useEffect(() => {
+    if (takePendingFocus()) heading.current?.focus({ preventScroll: true });
+  }, [path]);
   return (
     <header className="page-head">
-      <h1>{title}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
       {children && <div className="muted">{children}</div>}
     </header>
   );

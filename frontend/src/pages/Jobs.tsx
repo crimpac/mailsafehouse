@@ -732,6 +732,7 @@ export function JobsPage() {
                             onClick={() => runNow(j)}
                           >
                             {t("jobs.runNow", "Run now")}
+                            <span className="visually-hidden"> {j.name}</span>
                           </button>
                           <button
                             type="button"
@@ -739,6 +740,7 @@ export function JobsPage() {
                             onClick={() => setEditing(j)}
                           >
                             {t("common.edit", "Edit")}
+                            <span className="visually-hidden"> {j.name}</span>
                           </button>
                         </>
                       )}
@@ -749,6 +751,7 @@ export function JobsPage() {
                           onClick={() => setDeleting(j)}
                         >
                           {t("common.delete", "Delete")}
+                          <span className="visually-hidden"> {j.name}</span>
                         </button>
                       )}
                     </td>
@@ -808,6 +811,10 @@ export function JobsPage() {
                         onClick={() => setShown(r)}
                       >
                         {t("run.details", "Details")}
+                        <span className="visually-hidden">
+                          {" "}
+                          {runLabel(r)}, {fmt(r.started_at ?? r.queued_at)}
+                        </span>
                       </button>
                     </td>
                   </tr>
