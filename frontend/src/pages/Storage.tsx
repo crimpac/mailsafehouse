@@ -9,12 +9,23 @@ import { locale, t, tx } from "../i18n";
 
 const dateFmt = new Intl.DateTimeFormat(locale(), { dateStyle: "medium" });
 
-interface Defaults {
+export interface Defaults {
   root: string;
   min_passphrase: number;
 }
 
-function AddRepository({ defaults, first, onAdded }: { defaults: Defaults; first: boolean; onAdded: (r: CreatedRepository) => void }) {
+/** The form that creates or connects a repository; ``embedded`` drops its card and heading (for the setup wizard). */
+export function AddRepository({
+  defaults,
+  first,
+  onAdded,
+  embedded = false,
+}: {
+  defaults: Defaults;
+  first: boolean;
+  onAdded: (r: CreatedRepository) => void;
+  embedded?: boolean;
+}) {
   const [mode, setMode] = useState<"create" | "connect">("create");
   const [name, setName] = useState(first ? t("storage.defaultName", "Primary") : "");
   const [location, setLocation] = useState(first ? "primary" : "");
@@ -39,8 +50,10 @@ function AddRepository({ defaults, first, onAdded }: { defaults: Defaults; first
   };
 
   return (
-    <form className="card stack-sm" onSubmit={submit} aria-labelledby="add-repo">
-      <h2 id="add-repo">{first ? t("overview.check.storage", "Set up backup storage") : t("storage.add", "Add a repository")}</h2>
+    <form className={embedded ? "stack-sm" : "card stack-sm"} onSubmit={submit} aria-labelledby={embedded ? undefined : "add-repo"}>
+      {!embedded && (
+        <h2 id="add-repo">{first ? t("overview.check.storage", "Set up backup storage") : t("storage.add", "Add a repository")}</h2>
+      )}
       <fieldset>
         <legend>{t("storage.mode", "What do you want to do?")}</legend>
         <span className="radio">
@@ -135,7 +148,7 @@ function AddRepository({ defaults, first, onAdded }: { defaults: Defaults; first
   );
 }
 
-function KitDialog({ repo, onClose }: { repo: CreatedRepository | null; onClose: () => void }) {
+export function KitDialog({ repo, onClose }: { repo: CreatedRepository | null; onClose: () => void }) {
   const [downloaded, setDownloaded] = useState(false);
   const [stored, setStored] = useState(false);
   useEffect(() => {

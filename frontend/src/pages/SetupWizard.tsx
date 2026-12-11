@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "../components/Toasts";
 import {
   type AlertMethod,
   api,
   ApiError,
+  type BackupJob,
+  type CreatedRepository,
   type ModuleInfo,
+  type RepositoryInfo,
+  type SystemInfo,
   type Person,
   type Role,
   type TenantSetup,
@@ -13,19 +17,26 @@ import {
 } from "../lib/api";
 import { ROLE_LABELS } from "../lib/app";
 import { mmss, reached, toAnnounce } from "../lib/countdown";
+import { toCron } from "../lib/schedule";
+import { Field, FormError } from "../components/Field";
+import { AddRepository, type Defaults, KitDialog } from "./Storage";
 import { Link } from "../lib/router";
 import { DeviceCodePanel, Steps } from "./ConnectTenant";
 import { PageHeader } from "./Shell";
 import { list, t, tx } from "../i18n";
 
-type Screen = "connect" | "modules" | "alerts" | "people" | "review";
-const SCREENS: Screen[] = ["connect", "modules", "alerts", "people", "review"];
+type Screen = "connect" | "modules" | "alerts" | "people" | "review" | "storage" | "job" | "finished";
+/** The steps on the progress bar; "finished" comes after them all. */
+const SCREENS: Screen[] = ["connect", "modules", "alerts", "people", "review", "storage", "job"];
 const SCREEN_LABELS: Record<Screen, string> = {
   connect: t("wizard.step.connect", "Connect"),
   modules: t("wizard.step.modules", "What to back up"),
   alerts: t("wizard.step.alerts", "Alerts"),
   people: t("wizard.step.people", "Who signs in"),
   review: t("wizard.step.review", "Review and apply"),
+  storage: t("wizard.step.storage", "Storage"),
+  job: t("wizard.step.job", "First backup"),
+  finished: t("wizard.step.finished", "Done"),
 };
 const ROLES: Role[] = ["admin", "operator", "restore_operator", "auditor"];
 /** Apply refuses with less than this left (as the server does). */
@@ -108,7 +119,22 @@ export function SetupWizardPage() {
     !!state &&
     (status === "provisioning" ||
       ((status === "done" || status === "failed") && state.steps.some((s) => s.status !== "pending")));
-  const current: Screen = signedIn ? screen : applied ? "review" : "connect";
+  // After Apply: storage, then the first job. They need no Microsoft sign-in.
+  const connected = status === "done";
+  const [after, setAfter] = useState<Screen | null>(null);
+  const sawApply = useRef(false);
+  if (status === "provisioning") sawApply.current = true;
+  const [progress, setProgress] = useState<{ repos: number; jobs: number } | null>(null);
+  useEffect(() => {
+    if (!connected) return;
+    Promise.all([api.get<RepositoryInfo[]>("/repositories"), api.get<BackupJob[]>("/jobs")]).then(
+      ([repos, jobs]) => setProgress({ repos: repos.length, jobs: jobs.length }),
+      () => setProgress({ repos: 0, jobs: 0 }),
+    );
+  }, [connected]);
+  const resume: Screen =
+    sawApply.current || !progress ? "review" : !progress.repos ? "storage" : !progress.jobs ? "job" : "finished";
+  const current: Screen = signedIn ? screen : connected ? (after ?? resume) : applied ? "review" : "connect";
   const left = useTimeLeft(signedIn ? (state?.session_expires_at ?? null) : null, offset);
 
   /** A request failed: a 409 means the session ended, so show where things stand. */
@@ -220,15 +246,15 @@ export function SetupWizardPage() {
 
   if (!view || !draft || !state) return <PageHeader title={t("wizard.title", "Set up Mail Safehouse")} />;
   const org = draft.discovery?.organization || draft.discovery?.domains[0] || "";
-  const index = SCREENS.indexOf(current);
+  const index = current === "finished" ? SCREENS.length : SCREENS.indexOf(current);
   const back = index > 0 && signedIn ? (SCREENS[index - 1] ?? null) : null;
 
   return (
     <>
       <PageHeader title={t("wizard.title", "Set up Mail Safehouse")}>
         {t(
-          "wizard.intro",
-          "Sign in to Microsoft 365 once, choose what to back up, who gets alerts and who signs in, then create it all in one go. Nothing changes in your tenant until you apply.",
+          "wizard.intro2",
+          "Sign in to Microsoft 365 once, choose what to back up, who gets alerts and who signs in, and apply. Then set up the backup storage and the first backup job. Nothing changes in your tenant until you apply.",
         )}
       </PageHeader>
 
@@ -255,13 +281,19 @@ export function SetupWizardPage() {
             ? t("wizard.connect.title", "Connect your Microsoft 365 tenant")
             : current === "connect"
               ? t("wizard.found.title", "What we found in {org}", { org })
-              : current === "review" && applied
+              : current === "review" && (applied || connected)
                 ? status === "done"
                   ? t("tenant.progress.done", "Setup complete")
                   : status === "failed"
                     ? t("wizard.apply.failedTitle", "Setup did not finish")
                     : t("tenant.progress.title", "Setting up your tenant")
-                : SCREEN_LABELS[current]}
+                : current === "storage"
+                  ? t("overview.check.storage", "Set up backup storage")
+                  : current === "job"
+                    ? t("wizard.job.title", "Create the first backup job")
+                    : current === "finished"
+                      ? t("wizard.finished.title", "Mail Safehouse is set up")
+                      : SCREEN_LABELS[current]}
         </h2>
 
         {current === "connect" && !signedIn && (
@@ -274,7 +306,17 @@ export function SetupWizardPage() {
         {current === "alerts" && <AlertsScreen draft={draft} setDraft={setDraft} />}
         {current === "people" && <PeopleScreen draft={draft} setDraft={setDraft} onError={failed} />}
         {current === "review" && !applied && <ReviewScreen view={view} draft={draft} />}
-        {current === "review" && applied && <ApplyScreen view={view} onSignIn={signIn} busy={busy} />}
+        {current === "review" && (applied || connected) && (
+          <ApplyScreen
+            view={view}
+            onSignIn={signIn}
+            busy={busy}
+            onNext={() => setAfter(progress?.repos ? "job" : "storage")}
+          />
+        )}
+        {current === "storage" && <StorageScreen onDone={() => setAfter("job")} />}
+        {current === "job" && <JobScreen onBack={() => setAfter("storage")} onDone={() => setAfter("finished")} />}
+        {current === "finished" && <FinishedScreen />}
 
         {error && (
           <div role="alert" className="form-error">
@@ -782,7 +824,17 @@ function ReviewScreen({ view, draft }: { view: WizardView; draft: WizardChoices 
   );
 }
 
-function ApplyScreen({ view, onSignIn, busy }: { view: WizardView; onSignIn: () => void; busy: boolean }) {
+function ApplyScreen({
+  view,
+  onSignIn,
+  busy,
+  onNext,
+}: {
+  view: WizardView;
+  onSignIn: () => void;
+  busy: boolean;
+  onNext: () => void;
+}) {
   const { state } = view;
   return (
     <>
@@ -809,17 +861,194 @@ function ApplyScreen({ view, onSignIn, busy }: { view: WizardView; onSignIn: () 
       {state.status === "done" && (
         <>
           <p role="status">{state.message}</p>
-          <p>{t("wizard.done.next", "Next: create the encrypted repository your backups go into, then the first backup job.")}</p>
-          <ul className="plain-list">
-            <li>
-              <Link to="/settings/storage">{t("overview.check.storage", "Set up backup storage")}</Link>
-            </li>
-            <li>
-              <Link to="/jobs">{t("overview.check.job", "Create a backup job")}</Link>
-            </li>
-          </ul>
+          <p>
+            {t(
+              "wizard.done.next2",
+              "Next: the encrypted repository your backups go into, then the first backup job. The Microsoft sign-in is no longer needed, so there is no time limit.",
+            )}
+          </p>
+          <div className="actions">
+            <button type="button" className="button primary" onClick={onNext}>
+              {t("common.next", "Next")}
+            </button>
+          </div>
         </>
       )}
+    </>
+  );
+}
+
+function StorageScreen({ onDone }: { onDone: () => void }) {
+  const [repos, setRepos] = useState<RepositoryInfo[] | null>(null);
+  const [defaults, setDefaults] = useState<Defaults | null>(null);
+  const [created, setCreated] = useState<CreatedRepository | null>(null);
+  useEffect(() => {
+    api.get<RepositoryInfo[]>("/repositories").then(setRepos, () => setRepos([]));
+    api.get<Defaults>("/repositories/defaults").then(setDefaults);
+  }, []);
+  if (!repos || !defaults) return <p className="muted">{t("common.loading", "Loading…")}</p>;
+  if (repos.length > 0 && !created) {
+    return (
+      <>
+        <p>
+          {t("wizard.storage.exists", "Backups go to the repository {name}. You can add more under Backup storage.", {
+            name: repos[0]?.name ?? "",
+          })}
+        </p>
+        <div className="actions">
+          <button type="button" className="button primary" onClick={onDone}>
+            {t("common.next", "Next")}
+          </button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <p>
+        {t(
+          "wizard.storage.intro",
+          "Backups are stored encrypted and deduplicated in a repository on this server. Choose its passphrase carefully: you get a recovery kit with it to keep offline.",
+        )}
+      </p>
+      <AddRepository defaults={defaults} first embedded onAdded={setCreated} />
+      <KitDialog repo={created} onClose={onDone} />
+    </>
+  );
+}
+
+function JobScreen({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [repos, setRepos] = useState<RepositoryInfo[] | null>(null);
+  const [modules, setModules] = useState<ModuleInfo[] | null>(null);
+  const [tz, setTz] = useState("");
+  const [name, setName] = useState(t("jobs.defaultName", "Nightly backup"));
+  const [time, setTime] = useState("22:00");
+  const [repo, setRepo] = useState(0);
+  const [runNow, setRunNow] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.get<RepositoryInfo[]>("/repositories").then((r) => {
+      setRepos(r);
+      setRepo(r[0]?.id ?? 0);
+    });
+    api.get<ModuleInfo[]>("/modules").then((m) => setModules(m.filter((x) => x.enabled)));
+    api.get<SystemInfo>("/system").then((s) => setTz(s.timezone));
+  }, []);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!modules?.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const job = await api.post<BackupJob>("/jobs", {
+        name,
+        enabled: true,
+        schedule: toCron({ kind: "daily", time, hours: 1, cron: "" }),
+        repository_id: repo,
+        modules: modules.map((m) => m.id),
+        selection: {},
+      });
+      if (runNow) {
+        await api.post(`/jobs/${job.id}/run`);
+        toast(t("wizard.job.started", "The first backup has started."), "success");
+      }
+      onDone();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("wizard.job.failed", "Could not create the backup job."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!repos || !modules) return <p className="muted">{t("common.loading", "Loading…")}</p>;
+  if (!repos.length) {
+    return (
+      <div className="actions">
+        <button type="button" className="button secondary" onClick={onBack}>
+          {t("common.back", "Back")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form className="stack-sm" onSubmit={submit}>
+      {modules.length ? (
+        <p>
+          {t("wizard.job.intro", "Backs up everything in {modules}, every day. Change what is included later under Jobs.", {
+            modules: list(modules.map((m) => m.display_name)),
+          })}
+        </p>
+      ) : (
+        <div className="notice warn" role="status">
+          {tx("wizard.job.noModules", "No module is turned on. Turn one on under <link>Modules</link> first.", {
+            link: (c) => <Link to="/modules">{c}</Link>,
+          })}
+        </div>
+      )}
+      <div className="grid-2">
+        <Field
+          label={t("common.name", "Name")}
+          required
+          maxLength={128}
+          error={t("common.nameRequired", "Enter a name.")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Field
+          label={t("wizard.job.time", "Every day at")}
+          hint={tz ? t("wizard.job.tz", "In the server’s time zone, {tz}.", { tz }) : undefined}
+          type="time"
+          required
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+        />
+      </div>
+      {repos.length > 1 && (
+        <div className="field">
+          <label htmlFor="wizard-repo">{t("wizard.job.repo", "Repository")}</label>
+          <select id="wizard-repo" value={repo} onChange={(e) => setRepo(Number(e.target.value))}>
+            {repos.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <span className="checkbox">
+        <input id="wizard-run-now" type="checkbox" checked={runNow} onChange={(e) => setRunNow(e.target.checked)} />
+        <label htmlFor="wizard-run-now">{t("wizard.job.runNow", "Run the first backup now")}</label>
+      </span>
+      <FormError message={error} />
+      <div className="actions">
+        <button type="submit" className="button primary" disabled={busy || !modules.length}>
+          {busy ? t("common.working", "Working…") : t("wizard.job.create", "Create backup job")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function FinishedScreen() {
+  return (
+    <>
+      <p>
+        {t(
+          "wizard.finished.body",
+          "Your tenant is connected and backups are scheduled. The first full backup can take a while; later ones copy only what changed.",
+        )}
+      </p>
+      <ul className="plain-list stack-sm">
+        <li>
+          <Link to="/jobs">{t("wizard.finished.jobs", "Follow the backup under Jobs")}</Link>
+        </li>
+        <li>
+          <Link to="/">{t("wizard.finished.overview", "See what is left to do on the Overview, such as a second break-glass admin")}</Link>
+        </li>
+      </ul>
     </>
   );
 }
