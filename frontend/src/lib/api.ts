@@ -258,6 +258,8 @@ export interface TenantSetup {
       purpose: AppPurpose;
       display_name: string;
       client_id: string;
+      /** The enterprise application's object ID. */
+      sp_object_id: string;
       cert_not_after: string;
       permissions: string[];
     }[];

@@ -35,6 +35,7 @@ class AppOut(BaseModel):
     purpose: AppPurpose
     display_name: str
     client_id: str
+    sp_object_id: str = Field(description="The enterprise application's object ID")
     cert_not_after: datetime
     permissions: list[str]
 
@@ -87,6 +88,7 @@ async def _view(services: ServicesDep, state: connect.ConnectState) -> TenantSet
                     purpose=a.purpose,
                     display_name=DISPLAY_NAMES[a.purpose],
                     client_id=a.client_id,
+                    sp_object_id=a.sp_object_id or "",
                     cert_not_after=a.cert_not_after,
                     permissions=a.granted_permissions,
                 )

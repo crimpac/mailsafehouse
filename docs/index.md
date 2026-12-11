@@ -25,6 +25,7 @@ curl -fsSL https://mailsafehouse.com/install.sh | bash
 
 guide/install
 guide/first-steps
+guide/people
 guide/backup-restore
 guide/maintenance
 about

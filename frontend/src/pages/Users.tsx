@@ -3,7 +3,8 @@ import { Dialog } from "../components/Dialog";
 import { EnrolmentPanel } from "../components/Enrolment";
 import { Field, FormError } from "../components/Field";
 import { useToast } from "../components/Toasts";
-import { api, ApiError, type Enrolment, type User } from "../lib/api";
+import { api, ApiError, type Enrolment, type TenantSetup, type User } from "../lib/api";
+import { docs, entraAppUsers } from "../lib/links";
 import { ROLE_LABELS, useApp } from "../lib/app";
 import { PageHeader } from "./Shell";
 import { locale, t, tx } from "../i18n";
@@ -148,6 +149,18 @@ export function UsersPage() {
   }, []);
   useEffect(load, [load]);
 
+  // Where Microsoft users get their roles: the Sign-in app's "Users and groups" in Entra.
+  const [signinApp, setSigninApp] = useState<string | null>(null);
+  useEffect(() => {
+    api.get<TenantSetup>("/setup/tenant").then(
+      (d) => {
+        const app = d.tenant?.apps.find((a) => a.purpose === "signin");
+        setSigninApp(app?.sp_object_id ? entraAppUsers(app.sp_object_id, app.client_id) : null);
+      },
+      () => setSigninApp(null),
+    );
+  }, []);
+
   const setDisabled = async (u: User, disabled: boolean) => {
     try {
       await api.patch(`/users/${u.id}`, { disabled });
@@ -244,7 +257,27 @@ export function UsersPage() {
       </section>
 
       <section className="card" aria-labelledby="entra-heading">
-        <h2 id="entra-heading">{t("users.microsoft", "Microsoft users")}</h2>
+        <div className="card-head">
+          <h2 id="entra-heading">{t("users.microsoft", "Microsoft users")}</h2>
+          <div className="row">
+            {signinApp && (
+              <a className="button primary" href={signinApp} target="_blank" rel="noreferrer noopener">
+                {t("users.entraLink", "Add or change people in Entra ID")}
+                <span className="visually-hidden"> {t("common.newTab", "(opens in a new tab)")}</span>
+              </a>
+            )}
+            <a className="button secondary" href={docs("guide/people.html")} target="_blank" rel="noreferrer noopener">
+              {t("users.docsLink", "How people and roles work")}
+              <span className="visually-hidden"> {t("common.newTab", "(opens in a new tab)")}</span>
+            </a>
+          </div>
+        </div>
+        <p className="hint">
+          {t(
+            "users.microsoft.hint",
+            "To let someone sign in, assign them a role on the Mail Safehouse – Sign-in app in Entra ID. A role change applies at their next sign-in. Block stops someone signing in here, whatever Entra says.",
+          )}
+        </p>
         {entra.length === 0 ? (
           <p className="muted">{t("users.noneMicrosoft", "Nobody has signed in with Microsoft yet.")}</p>
         ) : (

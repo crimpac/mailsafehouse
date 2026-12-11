@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import thirdParty from "../generated/third-party.json";
 import { api, type SystemInfo } from "../lib/api";
+import { WEBSITE } from "../lib/links";
 import { PageHeader } from "./Shell";
 import { t, tx } from "../i18n";
 
 /** The project's own name: not the organization's branding. */
 const PROJECT = "Mail Safehouse";
-const WEBSITE = "https://mailsafehouse.com";
 const SOURCE = "https://github.com/crimpac/mailsafehouse";
 const COPYRIGHT = "© 2026 Crimson Pacific Networks";
 const LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0";

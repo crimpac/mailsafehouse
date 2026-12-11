@@ -24,8 +24,7 @@ portal work needed):
 - **Backup**: reads what is backed up.
 - **Restore**: writes restored items back.
 - **Sign-in**: Microsoft sign-in for this web UI. You get the Admin role;
-  assign others in Entra under *Enterprise applications → Mail Safehouse –
-  Sign-in → Users and groups*.
+  to let others sign in, see {doc}`people`.
 
 If your tenant blocks device code sign-in with Conditional Access, exclude
 the admin from that policy for a few minutes. Enabling another module later
