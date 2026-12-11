@@ -239,7 +239,7 @@ export function StoragePage() {
             )}
           </div>
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="repos-heading">
-            <table>
+            <table className="row-cards">
               <thead>
                 <tr>
                   <th scope="col">{t("common.name", "Name")}</th>
@@ -255,10 +255,10 @@ export function StoragePage() {
                 {repos.map((r) => (
                   <tr key={r.id}>
                     <th scope="row">{r.name}</th>
-                    <td>
+                    <td data-label={t("storage.location", "Location")}>
                       <code>{r.location}</code>
                     </td>
-                    <td>
+                    <td data-label={t("storage.stored", "Stored")}>
                       {r.error ? (
                         <span className="badge danger">{r.error}</span>
                       ) : (
@@ -270,7 +270,7 @@ export function StoragePage() {
                         </>
                       )}
                     </td>
-                    <td>{dateFmt.format(new Date(r.created_at))}</td>
+                    <td data-label={t("storage.created", "Created")}>{dateFmt.format(new Date(r.created_at))}</td>
                     <td className="row-actions">
                       <button type="button" className="button secondary small" onClick={() => downloadKit(r)}>
                         {t("storage.kitButton", "Recovery kit")}

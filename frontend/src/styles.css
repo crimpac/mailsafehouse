@@ -347,7 +347,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
 .shell > * { min-width: 0; }
 @media (width < 64rem) {
   /* minmax(0, …): a wide table scrolls in its box instead of widening the page. */
-  .shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "banner" "nav" "main"; }
+  .shell {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "top" "banner" "nav" "main";
+  }
   .topbar { padding-inline: 1rem; }
   .topbar-user { gap: 0.5rem; flex-wrap: nowrap; }
   .wide-only { display: none; }
@@ -425,10 +428,36 @@ thead th {
   color: var(--muted); background: var(--surface-2);
 }
 tbody th { font-weight: 600; }
+tbody th .muted { font-weight: 400; }
 tbody tr:hover > * { background: color-mix(in oklab, var(--surface-2) 60%, transparent); }
 tbody tr:last-child > * { border-bottom: 0; }
 .row-actions { text-align: end; white-space: nowrap; }
 .row-actions .button + .button { margin-inline-start: 0.5rem; }
+/* table.row-cards: when its box is narrow (phones), each row becomes a small block:
+   the row's name, then "label  value" lines, then its buttons. */
+.table-wrap:has(> table.row-cards) { container-type: inline-size; }
+@container (width < 34rem) {
+  table.row-cards thead {
+    position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; white-space: nowrap;
+  }
+  table.row-cards :is(tbody, tr, th, td) { display: block; }
+  table.row-cards tbody tr { padding-block: 0.75rem; border-bottom: 1px solid var(--border); }
+  table.row-cards tbody tr:first-child { padding-block-start: 0.25rem; }
+  table.row-cards tbody tr:last-child { border-bottom: 0; padding-block-end: 0; }
+  table.row-cards tbody tr:hover > * { background: none; }
+  table.row-cards :is(th, td) { padding: 0.15rem 0; border: 0; }
+  table.row-cards tbody th { margin-block-end: 0.25rem; }
+  table.row-cards td[data-label] { position: relative; padding-inline-start: min(9rem, 38%); }
+  table.row-cards td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    position: absolute; inset-inline-start: 0; inset-block-start: 0.15rem; width: calc(min(9rem, 38%) - 0.75rem);
+    color: var(--muted); font-size: 0.8571em; line-height: calc(1.45em / 0.8571);
+  }
+  table.row-cards .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; white-space: normal; padding-block-start: 0.5rem; }
+  table.row-cards .row-actions:empty { display: none; }
+  table.row-cards .row-actions .button + .button { margin-inline-start: 0; }
+}
 .asset { display: grid; grid-template-columns: clamp(5rem, 25%, 9rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .asset-preview {
   height: 5rem; display: grid; place-items: center; padding: 0.5rem;

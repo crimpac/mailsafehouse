@@ -397,7 +397,7 @@ function Holds() {
           role="region"
           aria-labelledby="holds-h"
         >
-          <table>
+          <table className="row-cards">
             <thead>
               <tr>
                 <th scope="col">{t("common.name", "Name")}</th>
@@ -419,8 +419,8 @@ function Holds() {
                       </span>
                     )}
                   </th>
-                  <td>{o.module_name}</td>
-                  <td>
+                  <td data-label={t("common.module", "Module")}>{o.module_name}</td>
+                  <td data-label={t("retention.holds.hold", "Hold")}>
                     {o.hold ? (
                       <>
                         <span className="badge warn">{t("retention.holds.onHold", "On hold")}</span>
@@ -444,6 +444,7 @@ function Holds() {
                         onClick={() => release(o)}
                       >
                         {t("retention.hold.release", "Release")}
+                        <span className="visually-hidden"> {o.display_name}</span>
                       </button>
                     ) : (
                       <button
@@ -452,6 +453,7 @@ function Holds() {
                         onClick={() => setTarget(o)}
                       >
                         {t("retention.hold.place", "Place hold")}
+                        <span className="visually-hidden"> {o.display_name}</span>
                       </button>
                     )}
                   </td>

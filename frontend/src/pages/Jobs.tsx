@@ -677,7 +677,7 @@ export function JobsPage() {
             role="region"
             aria-labelledby="jobs-heading"
           >
-            <table>
+            <table className="row-cards">
               <thead>
                 <tr>
                   <th scope="col">{t("common.name", "Name")}</th>
@@ -698,8 +698,8 @@ export function JobsPage() {
                         {t("jobs.toRepo", "to {repository}", { repository: repoName(j.repository_id) })}
                       </span>
                     </th>
-                    <td>{list(j.modules.map(moduleName))}</td>
-                    <td>
+                    <td data-label={t("jobs.col.modules", "Backs up")}>{list(j.modules.map(moduleName))}</td>
+                    <td data-label={t("jobs.schedule", "Schedule")}>
                       {describeCron(j.schedule)}
                       <span className="muted block">
                         {j.enabled
@@ -707,7 +707,7 @@ export function JobsPage() {
                           : t("jobs.paused", "Paused")}
                       </span>
                     </td>
-                    <td>
+                    <td data-label={t("jobs.col.lastRun", "Last run")}>
                       {j.last_run ? (
                         <button
                           type="button"
@@ -772,7 +772,7 @@ export function JobsPage() {
             role="region"
             aria-labelledby="runs-heading"
           >
-            <table>
+            <table className="row-cards">
               <thead>
                 <tr>
                   <th scope="col">{t("run.col.job", "Job")}</th>
@@ -789,15 +789,15 @@ export function JobsPage() {
                 {runs.map((r) => (
                   <tr key={r.id}>
                     <th scope="row">{runLabel(r)}</th>
-                    <td>
+                    <td data-label={t("run.result", "Result")}>
                       <StatusBadge status={r.status} />
                     </td>
-                    <td>
+                    <td data-label={t("run.started", "Started")}>
                       {fmt(r.started_at ?? r.queued_at)}
                       <span className="muted block">{t("run.by", "by {user}", { user: r.requested_by })}</span>
                     </td>
-                    <td>{duration(r)}</td>
-                    <td>
+                    <td data-label={t("run.duration", "Duration")}>{duration(r)}</td>
+                    <td data-label={t("run.col.changes", "Changes")}>
                       {r.error ? (
                         <span className="error-text">{r.error}</span>
                       ) : (

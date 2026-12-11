@@ -193,7 +193,7 @@ export function UsersPage() {
           </button>
         </div>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="bg-heading">
-          <table>
+          <table className="row-cards">
             <thead>
               <tr>
                 <th scope="col">{t("users.user", "User")}</th>
@@ -212,7 +212,7 @@ export function UsersPage() {
                     {u.display_name || u.username}
                     {u.display_name && <span className="muted block">{u.username}</span>}
                   </th>
-                  <td>
+                  <td data-label={t("users.status", "Status")}>
                     {u.disabled ? (
                       <span className="badge warn">{t("users.badge.disabled", "Disabled")}</span>
                     ) : !u.totp_confirmed ? (
@@ -223,8 +223,8 @@ export function UsersPage() {
                       <span className="badge ok">{t("users.badge.active", "Active")}</span>
                     )}
                   </td>
-                  <td>{t("users.codesLeft", "{n} left", { n: u.recovery_codes_left })}</td>
-                  <td>{when(u.last_login_at)}</td>
+                  <td data-label={t("users.recoveryCodes", "Recovery codes")}>{t("users.codesLeft", "{n} left", { n: u.recovery_codes_left })}</td>
+                  <td data-label={t("users.lastSignIn", "Last sign-in")}>{when(u.last_login_at)}</td>
                   <td className="row-actions">
                     <button
                       type="button"
@@ -285,7 +285,7 @@ export function UsersPage() {
           <p className="muted">{t("users.noneMicrosoft", "Nobody has signed in with Microsoft yet.")}</p>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="entra-heading">
-            <table>
+            <table className="row-cards">
               <thead>
                 <tr>
                   <th scope="col">{t("users.user", "User")}</th>
@@ -303,8 +303,8 @@ export function UsersPage() {
                       {u.display_name || u.username}
                       <span className="muted block">{u.username}</span>
                     </th>
-                    <td>{u.role ? ROLE_LABELS[u.role] : t("common.none", "None")}</td>
-                    <td>{when(u.last_login_at)}</td>
+                    <td data-label={t("users.role", "Role at last sign-in")}>{u.role ? ROLE_LABELS[u.role] : t("common.none", "None")}</td>
+                    <td data-label={t("users.lastSignIn", "Last sign-in")}>{when(u.last_login_at)}</td>
                     <td className="row-actions">
                       {u.username !== session?.username && (
                         <button
