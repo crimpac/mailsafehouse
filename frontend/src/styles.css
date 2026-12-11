@@ -194,6 +194,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
 .wizard-option details { margin-inline-start: 1.75rem; }
 .wizard-option .badge { margin-inline-start: 0.5rem; }
 .wizard-cancel { margin-inline-end: auto; }
+/* Focus moves to the heading on each step for screen readers; it is not a control. */
+.wizard-card > h2:focus { outline: none; }
 .enrol-grid { display: grid; gap: 1.5rem; grid-template-columns: 1fr auto; align-items: start; }
 .enrol-grid p { margin-block: 0.5rem; }
 @media (width < 36rem) { .enrol-grid { grid-template-columns: 1fr; } }

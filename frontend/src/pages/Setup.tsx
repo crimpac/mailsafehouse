@@ -207,8 +207,8 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
           <div className="stack-sm">
             <p>
               {tx(
-                "setup.done.signedIn",
-                "The break-glass account <strong>{username}</strong> is active, and you are signed in with it. Next, connect your Microsoft 365 tenant and set up Microsoft sign-in.",
+                "setup.done.wizard",
+                "The break-glass account <strong>{username}</strong> is active, and you are signed in with it. Next, the setup wizard connects your Microsoft 365 tenant, then sets up alerts, sign-in, backup storage and the first backup.",
                 { username: session.username, strong: (c) => <strong>{c}</strong> },
               )}
             </p>
@@ -222,7 +222,7 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
                   setSession(session);
                 }}
               >
-                {t("common.continue", "Continue")}
+                {t("setup.done.start", "Start the setup wizard")}
               </button>
             </p>
           </div>

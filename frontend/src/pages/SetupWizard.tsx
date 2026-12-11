@@ -934,7 +934,10 @@ function JobScreen({ onBack, onDone }: { onBack: () => void; onDone: () => void 
       setRepo(r[0]?.id ?? 0);
     });
     api.get<ModuleInfo[]>("/modules").then((m) => setModules(m.filter((x) => x.enabled)));
-    api.get<SystemInfo>("/system").then((s) => setTz(s.timezone));
+    api.get<SystemInfo>("/system").then(
+      (s) => setTz(s.timezone || "UTC"),
+      () => setTz("UTC"),
+    );
   }, []);
 
   const submit = async (e: FormEvent) => {
@@ -963,7 +966,7 @@ function JobScreen({ onBack, onDone }: { onBack: () => void; onDone: () => void 
     }
   };
 
-  if (!repos || !modules) return <p className="muted">{t("common.loading", "Loading…")}</p>;
+  if (!repos || !modules || !tz) return <p className="muted">{t("common.loading", "Loading…")}</p>;
   if (!repos.length) {
     return (
       <div className="actions">
@@ -977,9 +980,11 @@ function JobScreen({ onBack, onDone }: { onBack: () => void; onDone: () => void 
     <form className="stack-sm" onSubmit={submit}>
       {modules.length ? (
         <p>
-          {t("wizard.job.intro", "Backs up everything in {modules}, every day. Change what is included later under Jobs.", {
-            modules: list(modules.map((m) => m.display_name)),
-          })}
+          {t(
+            "wizard.job.intro2",
+            "Backs up everything in {modules}, every day at the time below, in the server’s time zone ({tz}). Change what is included later under Jobs.",
+            { modules: list(modules.map((m) => m.display_name)), tz },
+          )}
         </p>
       ) : (
         <div className="notice warn" role="status">
@@ -999,7 +1004,6 @@ function JobScreen({ onBack, onDone }: { onBack: () => void; onDone: () => void 
         />
         <Field
           label={t("wizard.job.time", "Every day at")}
-          hint={tz ? t("wizard.job.tz", "In the server’s time zone, {tz}.", { tz }) : undefined}
           type="time"
           required
           value={time}
