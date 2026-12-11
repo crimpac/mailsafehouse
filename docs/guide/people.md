@@ -5,7 +5,7 @@ Two kinds of accounts sign in to Mail Safehouse:
 - **Microsoft users** sign in with their Microsoft 365 account. Who can sign
   in, and with which role, is set in **Entra ID**.
 - **Break-glass accounts** are local accounts for emergencies, when
-  Microsoft sign-in is unavailable. They are managed on the **Users** page.
+  Microsoft sign-in is unavailable. They are managed under **Administration → Users**.
 
 ## Roles
 
@@ -24,7 +24,7 @@ Setup creates an app registration called **Mail Safehouse – Sign-in** in
 your tenant. Only people assigned to it can sign in; everyone else in the
 tenant is refused.
 
-1. Open **Users** in Mail Safehouse and choose **Add or change people in
+1. In Mail Safehouse, open **Administration → Users** and choose **Add or change people in
    Entra ID**. This opens the Sign-in app's *Users and groups* page in the
    Microsoft Entra admin center.
 
