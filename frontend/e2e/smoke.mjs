@@ -2,19 +2,19 @@
 // first-run setup, enrolment, sign-in, every page, branding, a dialog, theme,
 // mobile layout, every page in the pseudo-language and in French, sign-out. Screenshots go to e2e/shots/ (also used for docs).
 //
-//   S365B_E2E_BASE   API serving the built UI   (default http://localhost:8765)
-//   S365B_E2E_CLI    s365b executable, for setup-token (default ../backend/.venv/bin/mailsafehouse)
+//   MAILSAFEHOUSE_E2E_BASE   API serving the built UI   (default http://localhost:8765)
+//   MAILSAFEHOUSE_E2E_CLI    mailsafehouse executable, for setup-token (default ../backend/.venv/bin/mailsafehouse)
 //   CHROME_PATH      Chrome/Chromium executable
 //
-// The s365b CLI needs the same S365B_* environment as the API. See
+// The mailsafehouse CLI needs the same MAILSAFEHOUSE_* environment as the API. See
 // docs/development.md.
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import puppeteer from "puppeteer-core";
 
-const BASE = process.env.S365B_E2E_BASE ?? "http://localhost:8765";
-const CLI = process.env.S365B_E2E_CLI ?? new URL("../../backend/.venv/bin/mailsafehouse", import.meta.url).pathname;
+const BASE = process.env.MAILSAFEHOUSE_E2E_BASE ?? "http://localhost:8765";
+const CLI = process.env.MAILSAFEHOUSE_E2E_CLI ?? new URL("../../backend/.venv/bin/mailsafehouse", import.meta.url).pathname;
 const CHROME =
   process.env.CHROME_PATH ??
   (process.platform === "darwin"
@@ -502,7 +502,7 @@ const untranslated = async () =>
     }
     return [...found];
   });
-await page.evaluate(() => localStorage.setItem("s365b.lang", "en-XA"));
+await page.evaluate(() => localStorage.setItem("mailsafehouse.lang", "en-XA"));
 const leftovers = new Map();
 for (const path of routes) {
   await page.goto(BASE + path, { waitUntil: "networkidle0" });
@@ -514,13 +514,13 @@ if (leftovers.size)
   errors.push(`untranslated text:\n${[...leftovers].map(([s, p]) => `  ${p}: ${s}`).join("\n")}`);
 
 // French screenshots, for checking layout with longer text.
-await page.evaluate(() => localStorage.setItem("s365b.lang", "fr"));
+await page.evaluate(() => localStorage.setItem("mailsafehouse.lang", "fr"));
 for (const [path, name] of [["/", "18a-fr-overview"], ["/jobs", "18b-fr-jobs"], ["/settings/retention", "18c-fr-retention"], ["/settings/notifications", "18d-fr-notifications"]]) {
   await page.goto(BASE + path, { waitUntil: "networkidle0" });
   await shot(name);
 }
 console.log("lang:", await page.evaluate(() => document.documentElement.lang));
-await page.evaluate(() => localStorage.removeItem("s365b.lang"));
+await page.evaluate(() => localStorage.removeItem("mailsafehouse.lang"));
 await page.goto(BASE + "/", { waitUntil: "networkidle0" });
 
 // 9. Sign out returns to login.

@@ -65,7 +65,7 @@ To rebuild the server after losing it you need:
   repository:
 
   ```bash
-  sudo docker compose exec -T postgres pg_dump -U s365b -Fc s365b > mailsafehouse-db.dump
+  sudo docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > mailsafehouse-db.dump
   ```
 
 Keep these copies away from the server, and away from Microsoft 365.

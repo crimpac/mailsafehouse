@@ -42,7 +42,7 @@ safe but cannot be browsed.
 
 *Administration → Backup storage* creates a repository (or connects one that
 already exists, e.g. on a new server after a disaster). Filesystem
-repositories must be inside the backup volume (`S365B_REPOSITORY_PATH`,
+repositories must be inside the backup volume (`MAILSAFEHOUSE_REPOSITORY_PATH`,
 `/repo` in the container); mount extra disks or NFS/SMB shares below it.
 This keeps the web UI from writing anywhere else in the container.
 

@@ -22,7 +22,7 @@ from sqlalchemy.orm import selectinload
 
 from mailsafehouse.db.models import AuthSource, UserAccount, UserRole, UserSession
 
-COOKIE_NAME = "s365b_session"
+COOKIE_NAME = "mailsafehouse_session"
 
 
 @dataclass(frozen=True, slots=True)

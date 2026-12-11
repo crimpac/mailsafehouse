@@ -40,7 +40,7 @@ from mailsafehouse.db.models import (
 from mailsafehouse.modules.sdk import Severity
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-FLOW_COOKIE = "s365b_oidc"
+FLOW_COOKIE = "mailsafehouse_oidc"
 FLOW_COOKIE_PATH = "/api/v1/auth/entra"
 
 

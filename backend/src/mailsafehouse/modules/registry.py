@@ -8,7 +8,7 @@ module package's ``pyproject.toml``::
 
 Two layers decide whether a module runs:
 
-* **Allowed** (this file): the ``S365B_MODULES`` allow-list. A module not on
+* **Allowed** (this file): the ``MAILSAFEHOUSE_MODULES`` allow-list. A module not on
   the list is never imported.
 * **Enabled** (database, toggled in the UI): checked by the core before it
   schedules work. A module that is allowed but disabled is still loaded so
@@ -109,7 +109,7 @@ class ModuleRegistry:
         classes: dict[str, type[BackupModule]] = {}
         for ep in entry_points(group=ENTRY_POINT_GROUP):
             if allow and ep.name not in allow:
-                log.info("module.skipped", module=ep.name, reason="not in S365B_MODULES")
+                log.info("module.skipped", module=ep.name, reason="not in MAILSAFEHOUSE_MODULES")
                 continue
             try:
                 classes[ep.name] = _load(ep)

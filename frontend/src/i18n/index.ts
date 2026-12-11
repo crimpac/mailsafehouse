@@ -27,7 +27,9 @@ export const BETA_LANGUAGES: LanguageCode[] = ["es", "fr"];
 /** Test-only pseudo-language: accented, ~35% longer, bracketed. */
 export const PSEUDO = "en-XA";
 const RTL = new Set(["ar", "fa", "he", "ur"]);
-const STORAGE_KEY = "s365b.lang";
+const STORAGE_KEY = "mailsafehouse.lang";
+/** Where browsers from before the rename keep it: still read, removed on the next change. */
+const OLD_STORAGE_KEY = "s365b.lang";
 
 type Messages = Record<string, string> | Record<string, MessageFormatElement[]>;
 type Values = Record<string, ReactNode | ((chunks: ReactNode[]) => ReactNode)>;
@@ -48,7 +50,7 @@ export function language(): string {
 
 /** The user's own choice on this browser, if any. */
 export function storedLanguage(): string | null {
-  const v = localStorage.getItem(STORAGE_KEY);
+  const v = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY);
   return v && (v === PSEUDO || LANGUAGES.some((l) => l.code === v)) ? v : null;
 }
 
@@ -56,6 +58,7 @@ export function storedLanguage(): string | null {
 export function setStoredLanguage(code: string | null): void {
   if (code) localStorage.setItem(STORAGE_KEY, code);
   else localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(OLD_STORAGE_KEY);
   window.location.reload();
 }
 

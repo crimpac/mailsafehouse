@@ -176,15 +176,23 @@ check_os() {
     fi
 }
 
+# A setting from the existing .env: MAILSAFEHOUSE_<NAME>, or the S365B_<NAME>
+# that installs from before the rename have.
+env_setting() {
+    local value=""
+    value="$($SUDO sed -n "s/^MAILSAFEHOUSE_$1=//p" "$DIR/deploy/.env" 2>/dev/null | tail -n1)" || true
+    [ -n "$value" ] || value="$($SUDO sed -n "s/^S365B_$1=//p" "$DIR/deploy/.env" 2>/dev/null | tail -n1)" || true
+    printf '%s' "$value"
+}
+
 check_existing() {
     UPGRADE=0
     if $SUDO test -f "$DIR/deploy/.env"; then
         UPGRADE=1
-        local port
-        port="$($SUDO sed -n 's/^S365B_HTTPS_PORT=//p' "$DIR/deploy/.env" 2>/dev/null | tail -n1)" || true
+        local port host
+        port="$(env_setting HTTPS_PORT)"
         [ -n "$port" ] && PORT="$port"
-        local host
-        host="$($SUDO sed -n 's/^S365B_HOSTNAME=//p' "$DIR/deploy/.env" 2>/dev/null | tail -n1)" || true
+        host="$(env_setting HOSTNAME)"
         [ -n "$host" ] && HOST="$host"
         ok "Existing install in $DIR: this run upgrades it (settings, secrets and backups are kept)"
     elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then

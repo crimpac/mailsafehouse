@@ -19,7 +19,7 @@ mkdir -p secrets
 chmod 0700 secrets
 
 if [ ! -f secrets/master_key ]; then
-    # 32 random bytes, URL-safe base64 (what s365b expects).
+    # 32 random bytes, URL-safe base64 (what Mail Safehouse expects).
     head -c 32 /dev/urandom | base64 | tr '+/' '-_' > secrets/master_key
     echo "created secrets/master_key  -- back this file up; without it stored credentials cannot be decrypted"
 fi
@@ -34,14 +34,16 @@ if [ ! -f .env ]; then
 # Mail Safehouse settings. Guide: https://mailsafehouse.com/
 # Names the containers and volumes (mailsafehouse-api-1, mailsafehouse_pgdata, ...).
 COMPOSE_PROJECT_NAME=mailsafehouse
+POSTGRES_USER=mailsafehouse
+POSTGRES_DB=mailsafehouse
 POSTGRES_PASSWORD=${PG_PASS}
-S365B_HOSTNAME=${HOSTNAME_ARG}
-S365B_HTTPS_PORT=${PORT_ARG}
-S365B_BASE_URL=${BASE_URL}
-S365B_TIMEZONE=UTC
-S365B_LOG_LEVEL=INFO
+MAILSAFEHOUSE_HOSTNAME=${HOSTNAME_ARG}
+MAILSAFEHOUSE_HTTPS_PORT=${PORT_ARG}
+MAILSAFEHOUSE_BASE_URL=${BASE_URL}
+MAILSAFEHOUSE_TIMEZONE=UTC
+MAILSAFEHOUSE_LOG_LEVEL=INFO
 # Allow-list of modules (empty = all installed):
-S365B_MODULES=
+MAILSAFEHOUSE_MODULES=
 EOF
     chmod 0600 .env
     echo "created .env for ${BASE_URL}"

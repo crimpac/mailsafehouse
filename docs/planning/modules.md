@@ -51,7 +51,7 @@ Modules do not open their own database connections or storage handles.
   Built-in modules are registered the same way as third-party ones, so a new
   module can ship as a separate package.
 - Two layers of control:
-  1. **Installed/allowed**: `S365B_MODULES=exchange,onedrive,entra` in the
+  1. **Installed/allowed**: `MAILSAFEHOUSE_MODULES=exchange,onedrive,entra` in the
      environment (default: all installed). A module not listed is never
      imported. Use this to lock down what an instance can do.
   2. **Enabled**: a toggle per allowed module in the UI (stored in the DB).

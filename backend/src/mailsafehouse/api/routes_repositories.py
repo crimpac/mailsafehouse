@@ -64,7 +64,7 @@ def resolve_location(root: Path, location: str) -> Path:
     """Turn a user-entered folder into a path inside the backup volume.
 
     Args:
-        root: The backup volume (``S365B_REPOSITORY_PATH``).
+        root: The backup volume (``MAILSAFEHOUSE_REPOSITORY_PATH``).
         location: Absolute path under ``root``, or a path relative to it.
 
     Returns:

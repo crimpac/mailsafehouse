@@ -6,11 +6,13 @@ import type { Branding } from "./api";
 import { readableOn } from "./color";
 
 export type ThemeChoice = "system" | "light" | "dark";
-const STORAGE_KEY = "s365b.theme";
+const STORAGE_KEY = "mailsafehouse.theme";
+/** Where browsers from before the rename keep it: still read, removed on the next change. */
+const OLD_STORAGE_KEY = "s365b.theme";
 
 /** The user's own theme choice, if they made one on this browser. */
 export function storedTheme(): ThemeChoice | null {
-  const v = localStorage.getItem(STORAGE_KEY);
+  const v = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY);
   return v === "light" || v === "dark" || v === "system" ? v : null;
 }
 
@@ -18,6 +20,7 @@ export function storedTheme(): ThemeChoice | null {
 export function setStoredTheme(choice: ThemeChoice | null, fallback: ThemeChoice): void {
   if (choice) localStorage.setItem(STORAGE_KEY, choice);
   else localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(OLD_STORAGE_KEY);
   applyTheme(choice ?? fallback);
 }
 

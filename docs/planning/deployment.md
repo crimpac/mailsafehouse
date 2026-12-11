@@ -35,7 +35,7 @@ Images are built for `linux/amd64` and `linux/arm64`.
 
 ## Quick start
 
-On Ubuntu, the installer does all of this: see {doc}`../guide/install`.
+On Ubuntu and RHEL-family servers, the installer does all of this: see {doc}`../guide/install`.
 By hand, the stack is in `deploy/` ({download}`compose.yaml <../../deploy/compose.yaml>`):
 
 ```bash
@@ -57,8 +57,13 @@ Notes:
 - `secrets/` is mode 0700 and the key file inside is 0644: Compose
   bind-mounts secret files with their host permissions, and the app's
   non-root user must be able to read it.
-- Change the published port with `S365B_HTTPS_PORT` in `.env` if 443 is
+- Change the published port with `MAILSAFEHOUSE_HTTPS_PORT` in `.env` if 443 is
   taken.
+- Settings in `.env` are named `MAILSAFEHOUSE_*`. Installs from before the
+  rename have `S365B_*` names (`S365B_HOSTNAME`, `S365B_HTTPS_PORT`, …), which
+  keep working; when both are set, the `MAILSAFEHOUSE_` one wins. Their
+  database user and database are also still called `s365b` (new installs:
+  `mailsafehouse`, set by `POSTGRES_USER` and `POSTGRES_DB` in `.env`).
 - **Only HTTPS is published.** PostgreSQL, the API and the worker have no
   published ports; they talk over Compose networks. PostgreSQL is on an
   internal network with no route out, and the proxy can reach only the API.
@@ -67,9 +72,9 @@ Notes:
   and reach it over SSH rather than the network.
 - Port 80 is not published: with Caddy's local CA it would only redirect to
   HTTPS. For a Let's Encrypt certificate (public DNS name), uncomment it in
-  `compose.yaml` (`S365B_HTTP_PORT` sets its host port) and remove
+  `compose.yaml` (`MAILSAFEHOUSE_HTTP_PORT` sets its host port) and remove
   `tls internal` from the `Caddyfile`.
-- `S365B_BIND` in `.env` publishes them on one host address only (for
+- `MAILSAFEHOUSE_BIND` in `.env` publishes them on one host address only (for
   example the LAN interface's IP); the default is every interface.
 - TLS: Caddy uses its own local CA by default (`tls internal` in
   `deploy/Caddyfile`), which suits a LAN-only server.
@@ -100,7 +105,7 @@ Recommended:
 - **Allow the web port only from the networks that need it**, on the host
   firewall as well as the network's. Docker publishes ports through its own
   firewall rules, which bypass both `ufw` and `firewalld` zones: restrict the
-  published port with `S365B_BIND` or the `DOCKER-USER` chain (below).
+  published port with `MAILSAFEHOUSE_BIND` or the `DOCKER-USER` chain (below).
 - **Restrict SSH** to administrators, with keys rather than passwords.
 - **Outbound**: the server needs HTTPS to Microsoft 365
   (`graph.microsoft.com`, `login.microsoftonline.com`,
@@ -131,7 +136,7 @@ These rules protect SSH and anything else on the host, but **not the port
 Docker publishes**: Docker inserts its own rules ahead of `ufw` and
 `firewalld` zones. On either distribution, limit it in Docker's `DOCKER-USER`
 chain as well (the port inside the container is 443, whatever
-`S365B_HTTPS_PORT` is):
+`MAILSAFEHOUSE_HTTPS_PORT` is):
 
 ```bash
 sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 443 --ctdir ORIGINAL \
@@ -140,7 +145,7 @@ sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 443 --ctdir ORI
 
 Making that rule survive reboots depends on the host (for example
 `iptables-persistent` on Ubuntu, or a `firewall-cmd --direct` rule on RHEL).
-Simpler where it fits: set `S365B_BIND` to the address of an interface that
+Simpler where it fits: set `MAILSAFEHOUSE_BIND` to the address of an interface that
 only your admin network reaches.
 
 ## Upgrades and backup of the backup server
@@ -148,5 +153,5 @@ only your admin network reaches.
 - Database migrations run in the one-shot `migrate` service on every
   `docker compose up` (Alembic, guarded by a PostgreSQL advisory lock);
   `api` and `worker` start only after it succeeds.
-- Planned: `s365b db-dump` and repository manifests to rebuild the server
+- Planned: `mailsafehouse db-dump` and repository manifests to rebuild the server
   from scratch on a new host (documented DR runbook).

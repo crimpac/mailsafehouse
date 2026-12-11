@@ -14,15 +14,20 @@
 #   data      api, worker, migrate <-> postgres  (internal: no route out)
 #   outbound  worker -> Microsoft 365, SMTP relay (not reachable from the proxy)
 # Publish anything else only by editing this file, and firewall it.
+#
+# Settings come from .env, named MAILSAFEHOUSE_*. Installs from before the
+# rename have S365B_* names there; each setting below falls back to those.
+# The database user and name default to s365b for the same reason; init.sh
+# sets them to mailsafehouse in a new .env.
 
 x-app: &app
-  image: localhost/mailsafehouse:${S365B_VERSION:-dev}
+  image: localhost/mailsafehouse:${MAILSAFEHOUSE_VERSION:-${S365B_VERSION:-dev}}
   build:
     context: ..
   env_file: .env
   environment:
-    S365B_DATABASE_URL: postgresql+psycopg://s365b:${POSTGRES_PASSWORD:?run ./init.sh first}@postgres:5432/s365b
-    S365B_MASTER_KEY_FILE: /run/secrets/master_key
+    MAILSAFEHOUSE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-s365b}:${POSTGRES_PASSWORD:?run ./init.sh first}@postgres:5432/${POSTGRES_DB:-s365b}
+    MAILSAFEHOUSE_MASTER_KEY_FILE: /run/secrets/master_key
   secrets: [master_key]
   read_only: true
   tmpfs: [/tmp]
@@ -38,14 +43,14 @@ services:
   postgres:
     image: docker.io/library/postgres:17
     environment:
-      POSTGRES_USER: s365b
-      POSTGRES_DB: s365b
+      POSTGRES_USER: ${POSTGRES_USER:-s365b}
+      POSTGRES_DB: ${POSTGRES_DB:-s365b}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./init.sh first}
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks: [data]   # no published port, no route out
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U s365b -d s365b"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -89,15 +94,15 @@ services:
   proxy:
     image: docker.io/library/caddy:2
     environment:
-      S365B_HOSTNAME: ${S365B_HOSTNAME:-localhost}
+      MAILSAFEHOUSE_HOSTNAME: ${MAILSAFEHOUSE_HOSTNAME:-${S365B_HOSTNAME:-localhost}}
     networks: [web]
     ports:
-      # S365B_BIND: the host address to listen on, e.g. the LAN interface's
-      # IP, so the web UI is not published on every interface.
-      - "${S365B_BIND:-0.0.0.0}:${S365B_HTTPS_PORT:-443}:443"
+      # MAILSAFEHOUSE_BIND: the host address to listen on, e.g. the LAN
+      # interface's IP, so the web UI is not published on every interface.
+      - "${MAILSAFEHOUSE_BIND:-${S365B_BIND:-0.0.0.0}}:${MAILSAFEHOUSE_HTTPS_PORT:-${S365B_HTTPS_PORT:-443}}:443"
       # Plain HTTP only redirects to HTTPS. Not needed with the local CA;
       # uncomment for a Let's Encrypt certificate (HTTP-01 challenge).
-      # - "${S365B_BIND:-0.0.0.0}:${S365B_HTTP_PORT:-80}:80"
+      # - "${MAILSAFEHOUSE_BIND:-${S365B_BIND:-0.0.0.0}}:${MAILSAFEHOUSE_HTTP_PORT:-${S365B_HTTP_PORT:-80}}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

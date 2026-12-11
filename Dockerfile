@@ -29,8 +29,7 @@ LABEL org.opencontainers.image.title="Mail Safehouse" \
 ENV PATH=/opt/mailsafehouse/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    S365B_REPOSITORY_PATH=/repo \
-    S365B_WEB_DIR=/opt/mailsafehouse-web
+    MAILSAFEHOUSE_WEB_DIR=/opt/mailsafehouse-web
 
 RUN groupadd --system --gid 10001 mailsafehouse \
  && useradd --system --uid 10001 --gid mailsafehouse --home-dir /nonexistent --shell /usr/sbin/nologin mailsafehouse \

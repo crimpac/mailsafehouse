@@ -106,7 +106,7 @@ mistakes and deleted objects), and it exercises the whole framework.
 | Tenant setup | Web wizard, no pre-registration | Device code sign-in creates the apps ({doc}`../adr/0006-automatic-app-registration`) |
 | Email notifications | Graph by default (wizard creates `backup-alerts` mailbox), SMTP as alternative/fallback | Separate `Mail.Send`-only app ({doc}`../adr/0007-notification-delivery`) |
 | Doc screenshots | Wanted | Captured from the running app when the UI exists |
-| Name | **Mail Safehouse** (mailsafehouse.com / .app), was Simple365Backup | No "365"/"Microsoft" in the name (Microsoft trademark guidance). Internal `s365b` identifiers, the repository format ID and the Exchange scope name stay; rename of internal identifiers before v1 |
+| Name | **Mail Safehouse** (mailsafehouse.com / .app), was Simple365Backup | No "365"/"Microsoft" in the name (Microsoft trademark guidance). Internal names renamed to `mailsafehouse` (package, command, `MAILSAFEHOUSE_*` settings, image paths); kept because existing data or tenants depend on them: the repository key's associated data, the Entra app tags and roles (`S365B.*`), the job queue namespace, and `s365b` database names on older installs |
 | Languages | English, then Spanish and French (beta until reviewed) | ICU catalogs in the UI; server text next; see {doc}`ui` |
 | Teams | Not in v1 (not used in the tenant) | `teams` module moved to "Later"; the module system is unaffected |
 | Container engine (2026-12-03) | Docker only | Podman and Quadlet units dropped; RHEL hosts use Docker CE |

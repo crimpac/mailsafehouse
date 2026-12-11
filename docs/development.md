@@ -49,7 +49,7 @@ ruff's pydocstyle rules.
 ```bash
 cd frontend
 npm ci
-npm run dev        # http://localhost:5173, proxies /api to S365B_DEV_API (default https://localhost:8443)
+npm run dev        # http://localhost:5173, proxies /api to MAILSAFEHOUSE_DEV_API (default https://localhost:8443)
 npm run build      # type-check + production build into dist/
 npm test           # unit tests (vitest)
 ```
@@ -119,9 +119,9 @@ checking layout with longer text). It needs an API
 serving the built UI against an **empty** database:
 
 ```bash
-export S365B_DATABASE_URL=postgresql+psycopg://…   # disposable database
-export S365B_MASTER_KEY_FILE=/tmp/s365b-master-key   # mailsafehouse generate-master-key > …
-export S365B_WEB_DIR=$PWD/frontend/dist S365B_BASE_URL=http://localhost:8765
+export MAILSAFEHOUSE_DATABASE_URL=postgresql+psycopg://…   # disposable database
+export MAILSAFEHOUSE_MASTER_KEY_FILE=/tmp/mailsafehouse-master-key   # mailsafehouse generate-master-key > …
+export MAILSAFEHOUSE_WEB_DIR=$PWD/frontend/dist MAILSAFEHOUSE_BASE_URL=http://localhost:8765
 backend/.venv/bin/mailsafehouse migrate
 backend/.venv/bin/mailsafehouse api --host 127.0.0.1 --port 8765 &
 (cd frontend && npm run build && npm run e2e)
@@ -146,33 +146,33 @@ web app. A frontend test fails while these are out of date.
 ## Tests that need PostgreSQL
 
 Tests marked `postgres` (catalog, engine, jobs, API) run only when
-`S365B_TEST_DATABASE_URL` points to a **disposable** database: the schema is
+`MAILSAFEHOUSE_TEST_DATABASE_URL` points to a **disposable** database: the schema is
 dropped and recreated for every test.
 
 ```bash
-docker run -d --name s365b-testdb -e POSTGRES_USER=s365b -e POSTGRES_PASSWORD=test \
-  -e POSTGRES_DB=s365b -p 127.0.0.1:55432:5432 docker.io/library/postgres:17
-export S365B_TEST_DATABASE_URL=postgresql+psycopg://s365b:test@127.0.0.1:55432/s365b
+docker run -d --name mailsafehouse-testdb -e POSTGRES_USER=mailsafehouse -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_DB=mailsafehouse -p 127.0.0.1:55432:5432 docker.io/library/postgres:17
+export MAILSAFEHOUSE_TEST_DATABASE_URL=postgresql+psycopg://mailsafehouse:test@127.0.0.1:55432/mailsafehouse
 .venv/bin/pytest -q
 ```
 
 ## Database changes
 
-Edit `s365b/db/models.py`, then generate a migration against a database at
+Edit `mailsafehouse/db/models.py`, then generate a migration against a database at
 the current head:
 
 ```bash
-S365B_DATABASE_URL=... .venv/bin/python -c \
+MAILSAFEHOUSE_DATABASE_URL=... .venv/bin/python -c \
   "from mailsafehouse.db.migrate import autogenerate; autogenerate('describe the change')"
 ```
 
-Review the generated file in `s365b/db/migrations/versions/` (Alembic does
+Review the generated file in `mailsafehouse/db/migrations/versions/` (Alembic does
 not drop enum types in downgrades, for example). CI fails if the models and
 migrations disagree.
 
 ## Writing a module
 
-1. Create `s365b/modules/<id>/` with a subclass of
+1. Create `mailsafehouse/modules/<id>/` with a subclass of
    {py:class}`mailsafehouse.modules.sdk.BackupModule`.
 2. Register it in `pyproject.toml`:
 
