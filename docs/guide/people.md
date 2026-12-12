@@ -68,6 +68,13 @@ For someone leaving, do both.
 
 ## Break-glass accounts
 
+```{figure} /images/users.webp
+:alt: The Users page: break-glass accounts with status, recovery codes and last sign-in, and Microsoft users with their role
+:figclass: screenshot
+
+Break-glass accounts and Microsoft users.
+```
+
 On the **Users** page:
 
 - **New break-glass admin** creates one, with a password and an

@@ -1,0 +1,13 @@
+/* Screenshots: a thin frame, so white pages stand apart from the page. */
+figure.screenshot img {
+  border: 1px solid var(--color-background-border);
+  border-radius: 6px;
+}
+figure.screenshot figcaption {
+  font-size: var(--font-size--small);
+  color: var(--color-foreground-secondary);
+}
+/* A dialog alone: about the size it is in the app, not the full column. */
+figure.screenshot.dialog img {
+  max-width: min(100%, 34rem);
+}

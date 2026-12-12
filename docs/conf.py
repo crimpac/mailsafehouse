@@ -57,7 +57,8 @@ suppress_warnings = ["ref.python"]
 # --- HTML output -----------------------------------------------------------
 html_theme = "furo"
 html_title = "Mail Safehouse (beta)"
-html_static_path: list[str] = []
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 html_baseurl = "https://mailsafehouse.com/"
 # The installer, served as https://mailsafehouse.com/install.sh.
 html_extra_path = ["../install.sh"]

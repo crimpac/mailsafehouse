@@ -1,0 +1,592 @@
+{
+ "modules": [
+  {
+   "id": "entra",
+   "display_name": "Entra ID",
+   "description": "Users, groups, apps, roles, Conditional Access and tenant policies.",
+   "version": "0.2.0",
+   "enabled": true,
+   "config": {},
+   "config_schema": {
+    "description": "Config model for modules without settings.",
+    "properties": {},
+    "title": "EmptyConfig",
+    "type": "object"
+   },
+   "backup_permissions": [
+    "Application.Read.All",
+    "Directory.Read.All",
+    "Policy.Read.All",
+    "RoleManagement.Read.Directory"
+   ],
+   "restore_permissions": [],
+   "export_formats": [],
+   "item_types": [
+    {
+     "id": "user",
+     "label": "User",
+     "icon": "user",
+     "columns": [
+      {
+       "key": "mail",
+       "label": "Primary email address",
+       "format": "text"
+      },
+      {
+       "key": "accountEnabled",
+       "label": "Enabled",
+       "format": "bool"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "group",
+     "label": "Group",
+     "icon": "users",
+     "columns": [
+      {
+       "key": "mail",
+       "label": "Primary email address",
+       "format": "text"
+      },
+      {
+       "key": "groupTypes",
+       "label": "Group type",
+       "format": "list"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "administrative_unit",
+     "label": "Administrative unit",
+     "icon": "folder",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "application",
+     "label": "App registration",
+     "icon": "app",
+     "columns": [
+      {
+       "key": "appId",
+       "label": "Application ID",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "service_principal",
+     "label": "Enterprise app",
+     "icon": "app",
+     "columns": [
+      {
+       "key": "appId",
+       "label": "Application ID",
+       "format": "text"
+      },
+      {
+       "key": "servicePrincipalType",
+       "label": "Kind",
+       "format": "text"
+      },
+      {
+       "key": "accountEnabled",
+       "label": "Enabled",
+       "format": "bool"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "oauth2_grant",
+     "label": "Delegated permission grant",
+     "icon": "key",
+     "columns": [
+      {
+       "key": "consentType",
+       "label": "Consent",
+       "format": "text"
+      },
+      {
+       "key": "scope",
+       "label": "Permissions",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "role_definition",
+     "label": "Role definition",
+     "icon": "shield",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "role_assignment",
+     "label": "Role assignment",
+     "icon": "shield",
+     "columns": [
+      {
+       "key": "directoryScopeId",
+       "label": "Scope",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "role_eligibility",
+     "label": "Eligible role assignment",
+     "icon": "shield",
+     "columns": [
+      {
+       "key": "directoryScopeId",
+       "label": "Scope",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "ca_policy",
+     "label": "Conditional Access policy",
+     "icon": "policy",
+     "columns": [
+      {
+       "key": "state",
+       "label": "State",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "named_location",
+     "label": "Named location",
+     "icon": "globe",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "authentication_strength",
+     "label": "Authentication strength",
+     "icon": "key",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "policy",
+     "label": "Tenant policy",
+     "icon": "policy",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "cross_tenant_partner",
+     "label": "Cross-tenant partner",
+     "icon": "globe",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "organization",
+     "label": "Organization",
+     "icon": "building",
+     "columns": [],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    },
+    {
+     "id": "domain",
+     "label": "Domain",
+     "icon": "globe",
+     "columns": [
+      {
+       "key": "isVerified",
+       "label": "Verified",
+       "format": "bool"
+      },
+      {
+       "key": "isDefault",
+       "label": "Default",
+       "format": "bool"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": []
+    }
+   ],
+   "object_noun": [
+    "category",
+    "categories"
+   ],
+   "restore": false
+  },
+  {
+   "id": "exchange",
+   "display_name": "Exchange Online",
+   "description": "Email, calendars and contacts in user and shared mailboxes; email as original .eml files.",
+   "version": "0.1.0",
+   "enabled": true,
+   "config": {
+    "include_shared_mailboxes": true,
+    "include_resource_mailboxes": false,
+    "include_junk_email": false,
+    "include_deleted_items": true,
+    "include_calendar": true,
+    "include_contacts": true,
+    "include_tasks": true
+   },
+   "config_schema": {
+    "description": "Exchange module settings.",
+    "properties": {
+     "include_shared_mailboxes": {
+      "default": true,
+      "description": "Back up shared mailboxes as well as users'.",
+      "title": "Shared mailboxes",
+      "type": "boolean"
+     },
+     "include_resource_mailboxes": {
+      "default": false,
+      "description": "Mostly meeting requests; usually not worth keeping.",
+      "title": "Room and equipment mailboxes",
+      "type": "boolean"
+     },
+     "include_junk_email": {
+      "default": false,
+      "description": "Back up the Junk Email folder.",
+      "title": "Junk Email folder",
+      "type": "boolean"
+     },
+     "include_deleted_items": {
+      "default": true,
+      "description": "Back up what users have deleted but not yet emptied.",
+      "title": "Deleted Items folder",
+      "type": "boolean"
+     },
+     "include_calendar": {
+      "default": true,
+      "description": "Back up each mailbox's own calendars (meetings and appointments).",
+      "title": "Calendars",
+      "type": "boolean"
+     },
+     "include_contacts": {
+      "default": true,
+      "description": "Back up each mailbox's contacts and contact folders.",
+      "title": "Contacts",
+      "type": "boolean"
+     },
+     "include_tasks": {
+      "default": true,
+      "description": "Back up each mailbox's Microsoft To Do lists and tasks.",
+      "title": "Tasks",
+      "type": "boolean"
+     }
+    },
+    "title": "ExchangeConfig",
+    "type": "object"
+   },
+   "backup_permissions": [
+    "Calendars.Read",
+    "Contacts.Read",
+    "Mail.Read",
+    "MailboxItem.Export.All",
+    "MailboxSettings.Read",
+    "Tasks.Read.All",
+    "User.Read.All"
+   ],
+   "restore_permissions": [
+    "MailboxFolder.ReadWrite.All",
+    "MailboxItem.ImportExport.All",
+    "User.Read.All"
+   ],
+   "export_formats": [
+    "eml",
+    "ics",
+    "vcf"
+   ],
+   "item_types": [
+    {
+     "id": "message",
+     "label": "Email",
+     "icon": "mail",
+     "columns": [
+      {
+       "key": "from",
+       "label": "From",
+       "format": "text"
+      },
+      {
+       "key": "received",
+       "label": "Received",
+       "format": "datetime"
+      }
+     ],
+     "preview": true,
+     "media_type": "message/rfc822",
+     "extension": "eml",
+     "exports": [
+      "eml"
+     ]
+    },
+    {
+     "id": "event",
+     "label": "Calendar event",
+     "icon": "calendar",
+     "columns": [
+      {
+       "key": "start",
+       "label": "Starts",
+       "format": "datetime"
+      },
+      {
+       "key": "organizer",
+       "label": "Organizer",
+       "format": "text"
+      },
+      {
+       "key": "location",
+       "label": "Location",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": [
+      "ics"
+     ]
+    },
+    {
+     "id": "contact",
+     "label": "Contact",
+     "icon": "contact",
+     "columns": [
+      {
+       "key": "mail",
+       "label": "Email address",
+       "format": "text"
+      },
+      {
+       "key": "phone",
+       "label": "Phone",
+       "format": "text"
+      },
+      {
+       "key": "company",
+       "label": "Company",
+       "format": "text"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": [
+      "vcf"
+     ]
+    },
+    {
+     "id": "task",
+     "label": "Task",
+     "icon": "task",
+     "columns": [
+      {
+       "key": "due",
+       "label": "Due",
+       "format": "datetime"
+      },
+      {
+       "key": "completed",
+       "label": "Completed",
+       "format": "bool"
+      }
+     ],
+     "preview": true,
+     "media_type": "application/json",
+     "extension": "json",
+     "exports": [
+      "ics"
+     ]
+    }
+   ],
+   "object_noun": [
+    "mailbox",
+    "mailboxes"
+   ],
+   "restore": true
+  },
+  {
+   "id": "onedrive",
+   "display_name": "OneDrive",
+   "description": "Files and folders in each user's OneDrive for Business.",
+   "version": "1.0.0",
+   "enabled": true,
+   "config": {
+    "include_disabled_users": true
+   },
+   "config_schema": {
+    "description": "OneDrive module settings.",
+    "properties": {
+     "include_disabled_users": {
+      "default": true,
+      "description": "Back up the drives of users who can no longer sign in.",
+      "title": "Disabled users",
+      "type": "boolean"
+     }
+    },
+    "title": "OneDriveConfig",
+    "type": "object"
+   },
+   "backup_permissions": [
+    "Files.Read.All",
+    "User.Read.All"
+   ],
+   "restore_permissions": [
+    "Files.ReadWrite.All"
+   ],
+   "export_formats": [
+    "zip"
+   ],
+   "item_types": [
+    {
+     "id": "file",
+     "label": "File",
+     "icon": "file",
+     "columns": [
+      {
+       "key": "modified",
+       "label": "Modified",
+       "format": "datetime"
+      },
+      {
+       "key": "modified_by",
+       "label": "Modified by",
+       "format": "text"
+      }
+     ],
+     "preview": false,
+     "media_type": "application/octet-stream",
+     "extension": "",
+     "exports": [
+      "zip"
+     ]
+    }
+   ],
+   "object_noun": [
+    "drive",
+    "drives"
+   ],
+   "restore": true
+  }
+ ],
+ "plan": [
+  {
+   "purpose": "backup",
+   "display_name": "Mail Safehouse – Backup",
+   "permissions": [
+    "Application.Read.All",
+    "Calendars.Read",
+    "Contacts.Read",
+    "Directory.Read.All",
+    "Files.Read.All",
+    "Mail.Read",
+    "MailboxItem.Export.All",
+    "MailboxSettings.Read",
+    "Policy.Read.All",
+    "RoleManagement.Read.Directory",
+    "Tasks.Read.All",
+    "User.Read.All"
+   ],
+   "delegated_scopes": []
+  },
+  {
+   "purpose": "restore",
+   "display_name": "Mail Safehouse – Restore",
+   "permissions": [
+    "Files.ReadWrite.All",
+    "MailboxFolder.ReadWrite.All",
+    "MailboxItem.ImportExport.All",
+    "User.Read.All"
+   ],
+   "delegated_scopes": []
+  },
+  {
+   "purpose": "notifications",
+   "display_name": "Mail Safehouse – Notifications",
+   "permissions": [],
+   "delegated_scopes": []
+  },
+  {
+   "purpose": "signin",
+   "display_name": "Mail Safehouse – Sign-in",
+   "permissions": [],
+   "delegated_scopes": [
+    "openid",
+    "profile",
+    "email",
+    "User.Read"
+   ]
+  }
+ ],
+ "steps": {
+  "tenant": "Read tenant details",
+  "backup": "Backup app (read-only permissions)",
+  "restore": "Restore app (write permissions)",
+  "notifications": "Notifications app (sends alert email)",
+  "signin": "Sign-in app (Microsoft sign-in for this web UI)",
+  "signin_admin": "Give you the Admin role",
+  "store": "Store credentials (private keys stay on this server)",
+  "verify": "Test the Backup app's certificate sign-in"
+ }
+}

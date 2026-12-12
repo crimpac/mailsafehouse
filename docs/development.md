@@ -127,6 +127,12 @@ theme or slow loading, set a flag while it runs:
 `slow`). Writes are accepted and change nothing, except the setup wizard's
 choices.
 
+The documentation's screenshots (`docs/images/`) come from it:
+`npm run docs-shots` in `frontend` starts the mock and the web app, walks
+through first-run setup, the setup wizard and the main pages, and writes
+them again. Run it after changing a page the docs show, and look at the
+pictures before committing them.
+
 ### Browser smoke test
 
 `npm run e2e` drives Chrome through first-run setup, enrolment, sign-in and

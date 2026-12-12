@@ -10,7 +10,8 @@
     "typecheck": "node scripts/i18n.mjs && tsc --noEmit",
     "test": "node scripts/i18n.mjs && vitest run",
     "e2e": "node e2e/smoke.mjs",
-    "i18n": "node scripts/i18n.mjs"
+    "i18n": "node scripts/i18n.mjs",
+    "docs-shots": "node e2e/docs-shots.mjs"
   },
   "dependencies": {
     "@oddbird/popover-polyfill": "^0.7.3",

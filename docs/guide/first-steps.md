@@ -10,6 +10,20 @@ The first visit asks for the **setup token** the installer printed, then a
 display name, a username, a password (14 characters or more) and an
 authenticator app. You get **recovery codes** once: store them safely.
 
+```{figure} /images/setup-account.webp
+:alt: The first-run form: setup token, display name, username, password and its confirmation
+:figclass: screenshot
+
+The first visit creates the break-glass administrator.
+```
+
+```{figure} /images/setup-authenticator.webp
+:alt: A QR code for the authenticator app, ten recovery codes, and a field for the code from the app
+:figclass: screenshot
+
+Scan the code, store the recovery codes, then enter a code from the app.
+```
+
 This account is for emergencies, when Microsoft 365 sign-in is unavailable.
 Create a second one for another person later (see {doc}`people`).
 
@@ -28,9 +42,23 @@ Choose **Sign in to Microsoft 365**. You get a code to enter at
 Microsoft's sign-in page, on this or any other device. Sign in as a
 **Global Administrator** and accept the permissions shown.
 
+```{figure} /images/wizard-sign-in.webp
+:alt: The Connect step showing a sign-in code, a Copy code button and the Microsoft device login address
+:figclass: screenshot
+
+Enter the code at Microsoft's sign-in page.
+```
+
 The wizard then **only reads** your tenant and shows what it found: the
 organization, its domains, the licenses in use, and any Mail Safehouse app
 registrations from an earlier install (they are reused).
+
+```{figure} /images/wizard-found.webp
+:alt: What the wizard found: organization Contoso, its domain, the signed-in admin and the licenses in use, with a 30-minute countdown above
+:figclass: screenshot
+
+The wizard only reads the tenant until you apply.
+```
 
 If your tenant blocks device code sign-in with Conditional Access, exclude
 the admin from that policy for a few minutes.
@@ -49,6 +77,13 @@ tasks), OneDrive and Entra ID. The ones your licenses include are marked
 **Suggested**, and each shows the permissions it needs. Modules you leave
 unticked are turned off.
 
+```{figure} /images/wizard-modules.webp
+:alt: Entra ID, Exchange Online and OneDrive, each with a tick box, a description and its permissions; two are marked Suggested
+:figclass: screenshot
+
+Choose what to back up.
+```
+
 ### Alerts
 
 Choose how alert emails are sent, and who gets them (one address per line):
@@ -58,11 +93,25 @@ Choose how alert emails are sent, and who gets them (one address per line):
   **Administration → Notifications**.
 - **Set this up later**: failed backups still show in the web UI.
 
+```{figure} /images/wizard-alerts.webp
+:alt: Three ways to send alerts, with the shared mailbox chosen, and a box for who gets them
+:figclass: screenshot
+
+Choose how alerts are sent and who gets them.
+```
+
 ### Who signs in
 
 You are listed as **Administrator**. Search for other people by name or
 email address, add them, and pick a role for each. See {doc}`people` for
 what each role can do.
+
+```{figure} /images/wizard-people.webp
+:alt: People who can sign in: the admin as Admin, and Adele Vance as Restore operator, with a search box to add more
+:figclass: screenshot
+
+Add people and pick a role for each.
+```
 
 ```{note}
 In this version the wizard records the alert and people choices but does
@@ -90,6 +139,20 @@ will create, then choose **Apply**. In about a minute, Mail Safehouse:
 From here on, the wizard needs no Microsoft sign-in, so there is no time
 limit. Choose **Next**.
 
+```{figure} /images/wizard-review.webp
+:alt: The review: organization, modules, alerts and people, then each app registration Apply creates with its permissions
+:figclass: screenshot
+
+Everything Apply will do, before it does it.
+```
+
+```{figure} /images/wizard-applying.webp
+:alt: Setting up the tenant: a list of steps, four done, one in progress, the rest waiting
+:figclass: screenshot
+
+Apply's progress, step by step.
+```
+
 ### Storage
 
 Create the encrypted repository your backups go into. Choose a
@@ -108,11 +171,25 @@ To use a repository from an earlier server instead (a new server, or
 disaster recovery), choose **Connect an existing repository** and enter the
 passphrase from its recovery kit.
 
+```{figure} /images/wizard-storage.webp
+:alt: Set up backup storage: create a new repository or connect an existing one, with name, folder and passphrase fields
+:figclass: screenshot
+
+The repository and its passphrase.
+```
+
 ### First backup
 
 Name the job and choose the time it runs every day, in the server's time
 zone. It backs up everything in the modules you chose. Leave **Run the
 first backup now** ticked to start straight away.
+
+```{figure} /images/wizard-job.webp
+:alt: Create the first backup job: name, daily time, repository, and a ticked box to run it now
+:figclass: screenshot
+
+The first backup job.
+```
 
 The first run copies everything and can take a while; later runs store only
 what is new or changed. Follow it from the bell at the top, or under
@@ -123,6 +200,13 @@ whatever is left. Before Apply, its first item opens the wizard again,
 with your choices kept.
 
 ## 3. What is left
+
+```{figure} /images/overview.webp
+:alt: The Overview page: a Getting started checklist with most items done, and system details below
+:figclass: screenshot
+
+The Overview checklist after the wizard.
+```
 
 The **Overview** checklist shows what remains, typically:
 
