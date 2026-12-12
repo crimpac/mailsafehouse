@@ -860,7 +860,7 @@ export function BrowsePage() {
                   role="region"
                   aria-labelledby="area-heading"
                 >
-                  <table>
+                  <table className="items">
                     <thead>
                       <tr>
                         {canRestore && (

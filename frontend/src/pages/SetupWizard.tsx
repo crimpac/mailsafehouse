@@ -761,25 +761,30 @@ function PeopleScreen({
 }
 
 function ReviewScreen({ view, draft }: { view: WizardView; draft: WizardChoices }) {
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    api.get<ModuleInfo[]>("/modules").then((ms) => setNames(new Map(ms.map((m) => [m.id, m.display_name]))));
+  }, []);
   const org = draft.discovery?.organization || draft.discovery?.domains[0] || "";
   const method = draft.alert_method ?? "mailbox";
+  const how =
+    method === "mailbox"
+      ? t("wizard.review.viaMailbox", "From backup-alerts@{domain}", { domain: draft.discovery?.domains[0] ?? "" })
+      : t("wizard.review.viaSmtp", "Through your mail relay");
+  const recipients = draft.recipients.filter((r) => r.trim());
   const alerts =
     method === "later"
       ? t("wizard.review.alertsLater", "Later")
-      : t("wizard.review.alertsTo", "{how}, to {recipients}", {
-          how:
-            method === "mailbox"
-              ? t("wizard.review.viaMailbox", "From backup-alerts@{domain}", { domain: draft.discovery?.domains[0] ?? "" })
-              : t("wizard.review.viaSmtp", "Through your mail relay"),
-          recipients: list(draft.recipients.filter((r) => r.trim())),
-        });
+      : recipients.length
+        ? t("wizard.review.alertsTo", "{how}, to {recipients}", { how, recipients: list(recipients) })
+        : t("wizard.review.alertsNobody", "{how}, to nobody yet", { how });
   return (
     <>
       <dl className="facts">
         <dt>{t("wizard.found.org", "Organization")}</dt>
         <dd>{org}</dd>
         <dt>{SCREEN_LABELS.modules}</dt>
-        <dd>{list(draft.modules ?? []) || t("common.none", "None")}</dd>
+        <dd>{list((draft.modules ?? []).map((m) => names.get(m) ?? m)) || t("common.none", "None")}</dd>
         <dt>{SCREEN_LABELS.alerts}</dt>
         <dd>{alerts}</dd>
         <dt>{SCREEN_LABELS.people}</dt>

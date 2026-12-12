@@ -873,6 +873,7 @@
   "wizard.people.searching": "Searching…",
   "wizard.people.you": "You",
   "wizard.review.alertsLater": "Later",
+  "wizard.review.alertsNobody": "{how}, to nobody yet",
   "wizard.review.alertsTo": "{how}, to {recipients}",
   "wizard.review.allowed": "Allowed to",
   "wizard.review.creates": "Apply creates or updates these in {org}",

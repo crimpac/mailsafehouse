@@ -432,6 +432,8 @@ tbody th .muted { font-weight: 400; }
 tbody tr:hover > * { background: color-mix(in oklab, var(--surface-2) 60%, transparent); }
 tbody tr:last-child > * { border-bottom: 0; }
 .row-actions { text-align: end; white-space: nowrap; }
+/* Browse: names and subjects keep room to read, whatever else the row holds. */
+table.items tbody th { min-width: min(16rem, 40vw); }
 .row-actions .button + .button { margin-inline-start: 0.5rem; }
 /* table.row-cards: when its box is narrow (phones), each row becomes a small block:
    the row's name, then "label  value" lines, then its buttons. */
