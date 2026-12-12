@@ -110,6 +110,23 @@ tx("jobs.noRepo.admin", "Backups need somewhere to go. <link>Set up backup stora
   that language (the Microsoft Terminology collection), so the words match
   the Microsoft 365 admin centre people already know.
 
+### Mock API
+
+`scripts/mockapi.py` answers the web app's API calls with made-up data
+(Contoso), so the UI can be checked without a server, a database or a
+tenant:
+
+```bash
+python3 scripts/mockapi.py 8099 &
+cd frontend && MAILSAFEHOUSE_DEV_API=http://127.0.0.1:8099 npx vite --port 5199
+```
+
+It answers as a signed-in admin. To see the sign-in page, the dark default
+theme or slow loading, set a flag while it runs:
+`curl -X POST localhost:8099/__mock -d '{"anon": true}'` (also `dark`,
+`slow`). Writes are accepted and change nothing, except the setup wizard's
+choices.
+
 ### Browser smoke test
 
 `npm run e2e` drives Chrome through first-run setup, enrolment, sign-in and
